@@ -58,7 +58,4 @@ In Vercel, wait for DNS verification and SSL provisioning to complete. DNS often
 
 ## GitHub Update Behavior
 
-There are two kinds of updates:
-
-- Site code or copy changes: push to the production branch, and Vercel will rebuild and redeploy the live site.
-- Public GitHub repo activity: the Builds section fetches public repo data from GitHub in the browser. New public repos, changed descriptions, and updated timestamps can appear on page load without redeploying, subject to GitHub/API caching and rate limits.
+Vercel rebuilds the portfolio when this repo's production branch changes. Updates to individual project repos do not change the portfolio automatically. Update the selected projects and URLs in `src/content.ts`, add any new screenshots under `public/projects`, and push those changes to this repo.

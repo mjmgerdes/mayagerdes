@@ -1,0 +1,161 @@
+import { useRef, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
+import { Mail, MapPin } from "lucide-react";
+import { EASE, SocialLinks } from "./Common";
+import { personalArchive, projectLinks, links } from "./content";
+
+const photos = [
+  { ...personalArchive.speaker, position: "50% 40%" },
+  { ...personalArchive.kayak, position: "50% 50%" },
+  { ...personalArchive.hackathon, position: "69% 48%" },
+  { ...personalArchive.softballHelmet, position: "38% 40%" },
+  {
+    image: "/profile/maya-gerdes-headshot.jpg",
+    imageAlt: "Maya Gerdes",
+    position: "50% 20%",
+  },
+];
+
+function PhotoStack() {
+  const [front, setFront] = useState(0);
+  const [hovered, setHovered] = useState(false);
+  const dragged = useRef(false);
+  const [direction, setDirection] = useState(1);
+  const reduce = useReducedMotion();
+  const stack = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({ target: stack, offset: ["start start", "end start"] });
+  const y = useTransform(scrollYProgress, [0, 1], [0, -34]);
+  const deal = () => setFront((i) => (i + 1) % photos.length);
+
+  return (
+    <motion.div ref={stack} className="photo-stack" style={{ y: reduce ? 0 : y }}>
+      <button
+        className="prints"
+        type="button"
+        aria-label="Show next photo"
+        onPointerEnter={(e) => setHovered(e.pointerType === "mouse")}
+        onPointerLeave={() => setHovered(false)}
+        onPointerDown={() => {
+          dragged.current = false;
+        }}
+        onClick={(event) => {
+          if (dragged.current && event.detail) return;
+          setDirection(1);
+          deal();
+        }}
+        title="Next photo"
+      >
+        <AnimatePresence custom={direction}>
+          {[2, 1, 0].map((depth) => {
+            const index = (front + depth) % photos.length;
+            const photo = photos[index];
+            return (
+              <motion.span
+                className="print"
+                key={index}
+                style={{ zIndex: 3 - depth }}
+                initial={reduce ? false : { y: 18, rotate: 0, opacity: 0, scale: 0.9 }}
+                animate={{
+                  x: (hovered && !reduce ? ["0%", "-14%", "13%"] : ["0%", "-10%", "9%"])[depth],
+                  y: [hovered && !reduce ? -6 : 0, 2, -5][depth],
+                  rotate: (hovered && !reduce ? [1, -13, 15] : [3, -10, 12])[depth],
+                  opacity: 1,
+                  scale: [1, 0.97, 0.94][depth],
+                }}
+                exit="away"
+                variants={{
+                  away: (side: number) =>
+                    reduce
+                      ? { opacity: 0, transition: { duration: 0 } }
+                      : {
+                          x: side * 160,
+                          y: -22,
+                          rotate: 16 * side,
+                          opacity: 0,
+                          transition: { duration: 0.35, ease: [0.42, 0, 0.64, 1] },
+                        },
+                }}
+                transition={
+                  reduce
+                    ? { duration: 0 }
+                    : { type: "spring", stiffness: 180, damping: 22, mass: 1 }
+                }
+                drag={!depth && !reduce ? "x" : false}
+                dragConstraints={{ left: 0, right: 0 }}
+                dragElastic={0.45}
+                dragMomentum={false}
+                onDragStart={() => {
+                  dragged.current = true;
+                }}
+                onDragEnd={(_, info) => {
+                  if (Math.abs(info.offset.x) > 45) {
+                    setDirection(Math.sign(info.offset.x));
+                    deal();
+                  }
+                }}
+                aria-hidden={depth !== 0}
+              >
+                <img
+                  draggable={false}
+                  src={photo.image}
+                  alt={photo.imageAlt}
+                  style={{ objectPosition: photo.position }}
+                />
+              </motion.span>
+            );
+          })}
+        </AnimatePresence>
+      </button>
+      <span className="sr-only" aria-live="polite">
+        {photos[front].imageAlt}
+      </span>
+      <span className="photo-note" aria-hidden="true">
+        <svg viewBox="0 0 72 64" fill="none">
+          <path d="M69 54C45 67 13 52 17 13M6 25Q14 10 18 5Q23 13 30 20" />
+        </svg>
+        life lately
+      </span>
+    </motion.div>
+  );
+}
+
+export function Intro() {
+  const reduce = useReducedMotion();
+  const entry = {
+    hidden: { opacity: 0, y: 14 },
+    visible: { opacity: 1, y: 0, transition: { duration: 0.65, ease: EASE } },
+  };
+  return (
+    <header className="intro wrap">
+      <motion.div
+        className="intro-copy"
+        initial={reduce ? false : "hidden"}
+        animate="visible"
+        transition={{ staggerChildren: 0.075 }}
+      >
+        <motion.div className="location" variants={entry}>
+          <MapPin size={16} strokeWidth={1.8} /> Ann Arbor / New York
+        </motion.div>
+        <motion.h1 variants={entry}>
+          Maya <em>Gerdes</em>
+        </motion.h1>
+        <motion.p className="intro-line" variants={entry}>
+          I founded{" "}
+          <a href={projectLinks.praxigen} target="_blank" rel="noreferrer">
+            <img src="/logos/praxigen.png" alt="" />
+            Praxigen
+          </a>{" "}
+          to help doctors get insurance approval for treatment. I study neuroscience at the{" "}
+          <a href="#about">University of Michigan</a>.
+        </motion.p>
+        <motion.div className="intro-actions" variants={entry}>
+          <a className="email" href={links.email}>
+            <Mail size={18} /> mjgerdes@umich.edu
+          </a>
+          <SocialLinks />
+        </motion.div>
+      </motion.div>
+      <PhotoStack />
+    </header>
+  );
+}

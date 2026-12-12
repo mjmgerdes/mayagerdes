@@ -29,6 +29,6 @@ See [DEPLOYMENT.md](./DEPLOYMENT.md) for the Vercel + Namecheap setup for `mayag
 
 ## Notes
 
-- The attached resume was used as content reference, but the PDF itself is not published in the site.
-- Contact is intentionally email and public profiles only.
-- Public GitHub project cards are fetched from GitHub at runtime, with curated copy for the most relevant repos.
+- Edit projects, experience, and media in [src/content.ts](./src/content.ts). The project order and screenshots are curated.
+- The public resume at `/resume` also links to [the PDF](./public/Maya-Gerdes-Resume.pdf). Update both versions together.
+- See [DESIGN.md](./DESIGN.md) for design conventions and browser checks.
