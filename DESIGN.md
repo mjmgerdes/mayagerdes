@@ -19,10 +19,10 @@ Borrow the principles, not their assets, palettes, copy, or branding.
 
 ## Presentation
 
-- Warm white paper, Instrument Serif headings, DM Sans for reading, and a handwritten note by the interactive photo stack.
+- Warm white paper, Instrument Serif headings, DM Sans for reading, and a cobalt M shared by the navigation and favicon. Lead the interactive photo stack with the headshot.
 - Lead with the founder bio and current work. Keep the longer introduction in About.
 - Praxigen and Relage share the first row. The grid and list draw from the same eight projects. The preview opens a dialog and the arrow goes straight to the destination.
-- Use real product screens in the viewers. The blue glass backdrop belongs only on the Praxigen cover.
+- Center Praxigen and Relage on pale glass covers. Reveal each product screen on hover and keyboard focus. Tapping opens the same viewer directly.
 - Keep vertical scrolling free. The personal strip uses native horizontal swipe, snap points, and step controls. The full archive lives at /me.
 - Use quick spring feedback on the photo stack and tab highlights. Respect reduced motion and keep all interactions available by keyboard.
 

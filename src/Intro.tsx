@@ -5,15 +5,15 @@ import { EASE, SocialLinks } from "./Common";
 import { personalArchive, projectLinks, links } from "./content";
 
 const photos = [
-  { ...personalArchive.speaker, position: "50% 40%" },
-  { ...personalArchive.kayak, position: "50% 50%" },
-  { ...personalArchive.hackathon, position: "69% 48%" },
-  { ...personalArchive.softballHelmet, position: "38% 40%" },
   {
     image: "/profile/maya-gerdes-headshot.jpg",
     imageAlt: "Maya Gerdes",
     position: "50% 20%",
   },
+  { ...personalArchive.kayak, position: "50% 50%" },
+  { ...personalArchive.softballHelmet, position: "38% 40%" },
+  personalArchive.childhoodGuitar,
+  personalArchive.michiganGame,
 ];
 
 function PhotoStack() {
@@ -58,7 +58,7 @@ function PhotoStack() {
                 animate={{
                   x: (hovered && !reduce ? ["0%", "-14%", "13%"] : ["0%", "-10%", "9%"])[depth],
                   y: [hovered && !reduce ? -6 : 0, 2, -5][depth],
-                  rotate: (hovered && !reduce ? [1, -13, 15] : [3, -10, 12])[depth],
+                  rotate: (hovered && !reduce ? [0, -13, 15] : [2, -10, 12])[depth],
                   opacity: 1,
                   scale: [1, 0.97, 0.94][depth],
                 }}
@@ -108,12 +108,6 @@ function PhotoStack() {
       </button>
       <span className="sr-only" aria-live="polite">
         {photos[front].imageAlt}
-      </span>
-      <span className="photo-note" aria-hidden="true">
-        <svg viewBox="0 0 72 64" fill="none">
-          <path d="M69 54C45 67 13 52 17 13M6 25Q14 10 18 5Q23 13 30 20" />
-        </svg>
-        life lately
       </span>
     </motion.div>
   );

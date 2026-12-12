@@ -522,9 +522,9 @@ export const projects: Project[] = [
     imageAlt: "Relage workspace for scheduling a cardiology visit and arranging transport.",
     slides: [
       {
-        src: "/personal/archive/hackathon.webp",
-        alt: "Maya and Andrew building Relage at One World Trade Center",
-        caption: "Build with Gemma NYC",
+        src: "/projects/relage-setup.webp",
+        alt: "Relage demo profile with care preferences, recurring visits and caregiver details",
+        caption: "Set up a care profile",
       },
       {
         src: "/projects/relage-intro.webp",
@@ -810,23 +810,6 @@ export const personalArchive = {
     position: "50% 32%",
     shape: "portrait",
   },
-  hackathon: {
-    title: "Eight hours, one prototype.",
-    detail: "Hackathon / 2026",
-    body: "Building Relage with Andrew at One World Trade Center.",
-    image: "/personal/archive/hackathon.webp",
-    imageAlt: "Maya Gerdes and Andrew Poveda building Relage together at a hackathon.",
-    shape: "wide",
-  },
-  speaker: {
-    title: "At the mic.",
-    detail: "Speaking / 2026",
-    body: "A student event and a room full of questions.",
-    image: "/personal/archive/speaker.webp",
-    imageAlt: "Maya Gerdes speaking into a microphone at a student event.",
-    position: "50% 38%",
-    shape: "landscape",
-  },
   labBench: {
     title: "CRISPR bench days.",
     detail: "Human genetics lab",
@@ -1020,8 +1003,6 @@ export const personalArchiveItems: PersonalMediaItem[] = [
   personalArchive.softballAtBat,
   personalArchive.yankeesGame,
   personalArchive.michiganGame,
-  personalArchive.hackathon,
-  personalArchive.speaker,
   personalArchive.labBench,
   personalArchive.crisprLab,
   personalArchive.suturePractice,

@@ -132,10 +132,14 @@ a:hover .lucide-arrow-up-right {
 }
 .brand {
   justify-self: start;
+  display: grid;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
   transition: transform 0.4s var(--ease);
 }
 .brand:hover {
-  transform: rotate(-6deg);
+  transform: translateY(-2px);
 }
 .nav-links,
 .socials,
@@ -340,7 +344,7 @@ dialog::backdrop {
     gap: 7px;
   }
   .brand img {
-    width: 48px;
+    width: 36px;
     height: auto;
   }
   .nav-links {

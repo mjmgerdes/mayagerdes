@@ -86,7 +86,7 @@ export function SiteNav({ page = "home" }: { page?: "home" | "personal" | "resum
           href={home ? "#top" : "/"}
           onClick={() => setOpen(false)}
         >
-          <img src="/monogram.svg" width="60" height="44" alt="" />
+          <img src="/monogram.svg?v=2" width="42" height="40" alt="" />
         </a>
         <button
           ref={menu}
@@ -252,7 +252,7 @@ export function Footer() {
       </a>
       <div className="footer-line">
         <a className="brand" href="#top" aria-label="Maya Gerdes, back to top">
-          <img src="/monogram.svg" width="54" height="40" alt="" />
+          <img src="/monogram.svg?v=2" width="42" height="40" alt="" />
         </a>
         <SocialLinks />
         <a className="text-link" href="#top">

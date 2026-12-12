@@ -94,12 +94,37 @@ async function checkScreens(page, count) {
     }
   }
   assert.equal(seen.size, count);
+  if (count === 3) assert.ok(seen.has("/projects/relage-setup.webp"));
   if (count > 1) {
     await button(page, "Next screen").click();
     assert.equal(await screen.getAttribute("href"), Array.from(seen)[0]);
     await page.keyboard.press("ArrowLeft");
     assert.equal(await screen.getAttribute("href"), Array.from(seen).at(-1));
   }
+}
+
+async function checkCover(page, preview) {
+  await preview
+    .locator("img")
+    .evaluateAll((images) => Promise.all(images.map((el) => el.decode())));
+  const cover = await preview.locator(".featured").elementHandle();
+  await preview.hover();
+  await page.waitForFunction((el) => {
+    return (
+      getComputedStyle(el.querySelector(".interface")).opacity === "1" &&
+      getComputedStyle(el.querySelector(".project-mark")).opacity === "0"
+    );
+  }, cover);
+  const hint = await preview.locator(".open-hint").boundingBox();
+  const screen = await preview.locator(".interface").boundingBox();
+  assert.ok(screen.x + screen.width < hint.x, "Plus icon overlaps the product screen");
+  await page.mouse.move(1, 1);
+  await page.waitForFunction((el) => {
+    return (
+      getComputedStyle(el.querySelector(".interface")).opacity === "0" &&
+      getComputedStyle(el.querySelector(".project-mark")).opacity === "1"
+    );
+  }, cover);
 }
 
 async function checkProjects(page, all) {
@@ -114,7 +139,9 @@ async function checkProjects(page, all) {
       .getAttribute("href");
     if (name === "ForeverData") assert.equal(href, "/projects/foreverdata-interface.webp");
     else assert.match(href, /^https:\/\//);
-    await preview.click();
+    if (all && i < 2) await checkCover(page, preview);
+    if (all) await preview.click();
+    else await preview.tap();
     const dialog = page.getByRole("dialog", { name, exact: true });
     await dialog.waitFor();
     assert.equal(await dialog.locator("header a").getAttribute("href"), href);
@@ -132,7 +159,7 @@ async function checkProjects(page, all) {
 async function checkStack(page) {
   const stack = button(page, "Show next photo");
   const src = () => page.locator('.print[aria-hidden="false"] img').getAttribute("src");
-  assert.match(await src(), /speaker/);
+  assert.match(await src(), /maya-gerdes-headshot/);
   await stack.click();
   await page.waitForTimeout(500);
   assert.match(await src(), /kayak/);
@@ -142,7 +169,7 @@ async function checkStack(page) {
   await page.mouse.move(x + width * 0.25, y + 90, { steps: 14 });
   await page.mouse.up();
   await page.waitForTimeout(500);
-  assert.match(await src(), /hackathon/, "A drag must advance exactly one photo");
+  assert.match(await src(), /softball-helmet/, "A drag must advance exactly one photo");
 }
 
 async function checkPersonal(page, width) {
@@ -238,7 +265,12 @@ try {
   await button(reduced, "Show next photo").click();
   await visitSection(reduced, "experience");
   await visitSection(reduced, "work");
-  await reduced.locator(".preview").first().click();
+  await button(reduced, "List view").focus();
+  await reduced.keyboard.press("Tab");
+  await reduced.waitForFunction(
+    () => getComputedStyle(document.querySelector(".featured .interface")).opacity === "1",
+  );
+  await reduced.keyboard.press("Enter");
   await checkScreens(reduced, 8);
   await reduced.keyboard.press("Escape");
   await visitSection(reduced, "personal");
@@ -256,7 +288,7 @@ try {
         assert.equal(await button(page, "Open navigation").getAttribute("aria-expanded"), "false");
       }
       if (path === "/me") {
-        assert.equal(await page.locator(".personal-feed figure").count(), 43);
+        assert.equal(await page.locator(".personal-feed figure").count(), 41);
         await page.locator(".personal-feed .photo-button").first().click();
         await page.keyboard.press("ArrowRight");
         await page.locator(".viewed-photo img").evaluate((el) => el.decode());

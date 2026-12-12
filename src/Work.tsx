@@ -3,30 +3,28 @@ import { ArrowUpRight, LayoutGrid, List, Plus, Trophy } from "lucide-react";
 import { FaGithub } from "react-icons/fa6";
 import { motion, useReducedMotion } from "framer-motion";
 import { EASE, Heading, Pager, Reveal, Viewer } from "./Common";
-import { personalArchive, projects, type Project } from "./content";
+import { projects, type Project } from "./content";
 
 function ProjectImage({ project }: { project: Project }) {
-  const isFounder = project.name === "Praxigen";
-  const isRelage = project.name === "Relage";
+  const featured = project.name === "Praxigen" || project.name === "Relage";
   return (
-    <span className="project-image">
-      {isFounder && (
-        <>
-          <img className="cover-art" src="/projects/praxigen-glass.webp" alt="" />
-          <span className="praxi-mark">
-            <img src="/logos/praxigen.png" alt="" /> Praxigen
-          </span>
-        </>
-      )}
-      {isRelage && (
+    <span className={featured ? "project-image featured" : "project-image"}>
+      {featured && (
         <>
           <img
             className="cover-art"
-            src={personalArchive.hackathon.image}
-            alt={personalArchive.hackathon.imageAlt}
+            src={"/projects/" + project.name.toLowerCase() + "-glass.webp"}
+            alt=""
           />
-          <span className="relage-mark">
-            <img src="/projects/relage-intro.webp" alt="Relage" />
+          <span className="project-mark" aria-hidden="true">
+            {project.name === "Praxigen" ? (
+              <>
+                <img src="/logos/praxigen.png" alt="" />
+                Praxigen
+              </>
+            ) : (
+              <img src="/logos/relage.png" alt="" />
+            )}
           </span>
         </>
       )}
@@ -34,7 +32,7 @@ function ProjectImage({ project }: { project: Project }) {
         className="interface"
         src={project.image}
         alt={project.imageAlt}
-        loading={isFounder || isRelage ? "eager" : "lazy"}
+        loading={featured ? "eager" : "lazy"}
       />
       <span className="open-hint">
         <Plus size={20} />
@@ -171,7 +169,9 @@ export function Work() {
                 rel="noreferrer"
                 href={project.href}
                 title={project.linkLabel ?? "Open " + project.name}
-                aria-label={"Open " + project.name + (project.linkLabel ? ": " + project.linkLabel : "")}
+                aria-label={
+                  "Open " + project.name + (project.linkLabel ? ": " + project.linkLabel : "")
+                }
               >
                 <ArrowUpRight size={22} />
               </a>
