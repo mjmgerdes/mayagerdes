@@ -136,10 +136,23 @@ a:hover .lucide-arrow-up-right {
   align-items: center;
   min-height: 44px;
   min-width: 44px;
+}
+.brand svg {
+  fill: var(--blue);
+  overflow: visible;
+}
+.brand use {
+  transform-origin: 50% 78%;
   transition: transform 0.4s var(--ease);
 }
-.brand:hover {
+.brand:is(:hover, :focus-visible) use:first-child {
+  transform: rotate(-9deg);
+}
+.brand:is(:hover, :focus-visible) use:nth-child(2) {
   transform: translateY(-2px);
+}
+.brand:is(:hover, :focus-visible) use:last-child {
+  transform: rotate(9deg);
 }
 .nav-links,
 .socials,
@@ -343,9 +356,9 @@ dialog::backdrop {
     padding: 7px 13px;
     gap: 7px;
   }
-  .brand img {
-    width: 36px;
-    height: auto;
+  .brand svg {
+    width: 32px;
+    height: 32px;
   }
   .nav-links {
     display: none;
@@ -423,6 +436,9 @@ dialog::backdrop {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .brand use {
+    transform: none !important;
+  }
   *,
   *::before,
   *::after {

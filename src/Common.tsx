@@ -29,6 +29,16 @@ export function Reveal({
   );
 }
 
+function PortfolioMark() {
+  return (
+    <svg viewBox="0 0 40 40" width="36" height="36" aria-hidden="true">
+      <use href="/monogram.svg?v=3#back" />
+      <use href="/monogram.svg?v=3#middle" />
+      <use href="/monogram.svg?v=3#front" />
+    </svg>
+  );
+}
+
 const navItems = [
   { label: "Work", id: "work" },
   { label: "Experience", id: "experience" },
@@ -86,7 +96,7 @@ export function SiteNav({ page = "home" }: { page?: "home" | "personal" | "resum
           href={home ? "#top" : "/"}
           onClick={() => setOpen(false)}
         >
-          <img src="/monogram.svg?v=2" width="42" height="40" alt="" />
+          <PortfolioMark />
         </a>
         <button
           ref={menu}
@@ -252,7 +262,7 @@ export function Footer() {
       </a>
       <div className="footer-line">
         <a className="brand" href="#top" aria-label="Maya Gerdes, back to top">
-          <img src="/monogram.svg?v=2" width="42" height="40" alt="" />
+          <PortfolioMark />
         </a>
         <SocialLinks />
         <a className="text-link" href="#top">

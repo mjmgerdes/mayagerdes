@@ -41,6 +41,17 @@ async function open(width, height, path = "/", reducedMotion = "no-preference") 
       document.querySelector(".intro-actions").style.opacity === "1" ||
       matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
+  // External SVG references can resolve to an empty mark even when the file loads.
+  await page.waitForFunction(() => {
+    const icon = document.querySelector('link[rel="icon"]').getAttribute("href");
+    const prints = document.querySelectorAll(".brand use");
+    return (
+      prints.length > 0 &&
+      Array.from(prints).every(
+        (print) => print.getBBox().width > 0 && print.getAttribute("href").split("#")[0] === icon,
+      )
+    );
+  });
   return page;
 }
 
@@ -262,6 +273,15 @@ try {
   }
 
   const reduced = await open(1280, 800, "/", "reduce");
+  await reduced.locator(".site-nav .brand").hover();
+  assert.ok(
+    await reduced
+      .locator(".site-nav .brand use")
+      .evaluateAll((prints) =>
+        prints.every((print) => getComputedStyle(print).transform === "none"),
+      ),
+    "The logo should stay still with reduced motion",
+  );
   await button(reduced, "Show next photo").click();
   await visitSection(reduced, "experience");
   await visitSection(reduced, "work");
