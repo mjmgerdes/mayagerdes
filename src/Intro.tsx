@@ -16,7 +16,13 @@ const photos = [
   personalArchive.michiganGame,
 ];
 
-function PhotoStack() {
+const locations = {
+  "Ann Arbor": personalArchive.michiganStadium,
+  "New York": personalArchive.yankeesGame,
+};
+type City = keyof typeof locations;
+
+function PhotoStack({ city, reset }: { city: City | null; reset: () => void }) {
   const [front, setFront] = useState(0);
   const [hovered, setHovered] = useState(false);
   const dragged = useRef(false);
@@ -25,14 +31,19 @@ function PhotoStack() {
   const stack = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({ target: stack, offset: ["start start", "end start"] });
   const y = useTransform(scrollYProgress, [0, 1], [0, -34]);
-  const deal = () => setFront((i) => (i + 1) % photos.length);
+  const deal = () => {
+    if (city) reset();
+    else setFront((i) => (i + 1) % photos.length);
+  };
+  const place = city && locations[city];
+  const side = city === "Ann Arbor" ? -1 : 1;
 
   return (
     <motion.div ref={stack} className="photo-stack" style={{ y: reduce ? 0 : y }}>
       <button
         className="prints"
         type="button"
-        aria-label="Show next photo"
+        aria-label={city ? "Return to photo stack" : "Show next photo"}
         onPointerEnter={(e) => setHovered(e.pointerType === "mouse")}
         onPointerLeave={() => setHovered(false)}
         onPointerDown={() => {
@@ -43,7 +54,7 @@ function PhotoStack() {
           setDirection(1);
           deal();
         }}
-        title="Next photo"
+        title={city ? "Return to photo stack" : "Next photo"}
       >
         <AnimatePresence custom={direction}>
           {[2, 1, 0].map((depth) => {
@@ -93,7 +104,7 @@ function PhotoStack() {
                     deal();
                   }
                 }}
-                aria-hidden={depth !== 0}
+                aria-hidden={!!city || depth !== 0}
               >
                 <img
                   draggable={false}
@@ -105,9 +116,32 @@ function PhotoStack() {
             );
           })}
         </AnimatePresence>
+        <AnimatePresence initial={false}>
+          {place && (
+            <motion.span
+              key={city}
+              className="print city-print"
+              initial={reduce ? false : { opacity: 0, x: side * 36, y: 14, rotate: side * 11 }}
+              animate={{ opacity: 1, x: 0, y: 0, rotate: side * 3 }}
+              exit={{ opacity: 0, y: reduce ? 0 : 9, transition: { duration: reduce ? 0 : 0.18 } }}
+              transition={{
+                duration: reduce ? 0 : 0.44,
+                ease: EASE,
+                opacity: { duration: reduce ? 0 : 0.14 },
+              }}
+            >
+              <img
+                draggable={false}
+                src={place.image}
+                alt={place.imageAlt}
+                style={{ objectPosition: place.position }}
+              />
+            </motion.span>
+          )}
+        </AnimatePresence>
       </button>
       <span className="sr-only" aria-live="polite">
-        {photos[front].imageAlt}
+        {place?.imageAlt ?? photos[front].imageAlt}
       </span>
     </motion.div>
   );
@@ -115,6 +149,33 @@ function PhotoStack() {
 
 export function Intro() {
   const reduce = useReducedMotion();
+  const [pinned, setPinned] = useState<City | null>(null);
+  const [peek, setPeek] = useState<City | null>(null);
+  const city = peek ?? pinned;
+  const reset = () => {
+    setPinned(null);
+    setPeek(null);
+  };
+  const cityButton = (name: City) => (
+    <button
+      type="button"
+      aria-pressed={pinned === name}
+      data-current={city === name}
+      onPointerEnter={(e) => {
+        if (e.pointerType === "mouse") setPeek(name);
+      }}
+      onPointerLeave={() => setPeek(null)}
+      onClick={() => {
+        setPinned(pinned === name ? null : name);
+        setPeek(null);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") reset();
+      }}
+    >
+      {name}
+    </button>
+  );
   const entry = {
     hidden: { opacity: 0, y: 14 },
     visible: { opacity: 1, y: 0, transition: { duration: 0.65, ease: EASE } },
@@ -128,7 +189,8 @@ export function Intro() {
         transition={{ staggerChildren: 0.075 }}
       >
         <motion.div className="location" variants={entry}>
-          <MapPin size={16} strokeWidth={1.8} /> Ann Arbor / New York
+          <MapPin size={16} strokeWidth={1.8} />
+          {cityButton("Ann Arbor")} / {cityButton("New York")}
         </motion.div>
         <motion.h1 variants={entry}>
           Maya <em>Gerdes</em>
@@ -149,7 +211,7 @@ export function Intro() {
           <SocialLinks />
         </motion.div>
       </motion.div>
-      <PhotoStack />
+      <PhotoStack city={city} reset={reset} />
     </header>
   );
 }

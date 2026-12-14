@@ -13,18 +13,19 @@ Borrow the principles, not their assets, palettes, copy, or branding.
 ## Keep
 
 - The approved introduction, University of Michigan, Ann Arbor / New York.
-- Cobalt accents, the three-print mark in the navigation, footer and favicon, the current headshot, and real project screenshots.
+- Cobalt accents, the original white M in a blue square in the navigation, footer and favicon, the current headshot, and real project screenshots.
 - All eight projects, with Praxigen first, and every experience category.
 - The personal archive, piano videos, and aligned drawing/photo interaction.
 
 ## Presentation
 
-- Warm white paper, Instrument Serif headings and DM Sans for reading. Lead the interactive photo stack with the headshot.
+- Warm white paper, Instrument Serif headings and DM Sans for reading. Lead the interactive photo stack with the headshot. The two city names preview their stadium photos without advancing the stack.
 - Lead with the founder bio and current work. Keep the longer introduction in About.
 - Praxigen and Relage share the first row. The grid and list draw from the same eight projects. The preview opens a dialog and the arrow goes straight to the destination.
-- Center Praxigen and Relage on pale glass covers. Reveal each product screen on hover and keyboard focus. Tapping opens the same viewer directly.
+- Center Praxigen and Relage on pale glass covers. Reveal a contact sheet on hover or keyboard focus. Open the selected screen in the viewer, with swiping on touch devices.
 - Keep vertical scrolling free. The personal strip uses native horizontal swipe, snap points, and step controls. The full archive lives at /me.
 - Use quick spring feedback on the photo stack and tab highlights. Respect reduced motion and keep all interactions available by keyboard.
+- Keep the music player silent until the visitor starts it. When playback scrolls out of view, offer pause and resume in the navigation. Never play a video and a recording together.
 
 ## Verification
 

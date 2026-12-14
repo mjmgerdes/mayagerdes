@@ -41,24 +41,22 @@ async function open(width, height, path = "/", reducedMotion = "no-preference") 
       document.querySelector(".intro-actions").style.opacity === "1" ||
       matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
-  // External SVG references can resolve to an empty mark even when the file loads.
-  await page.waitForFunction(() => {
-    const icon = document.querySelector('link[rel="icon"]').getAttribute("href");
-    const prints = document.querySelectorAll(".brand use");
-    return (
-      prints.length > 0 &&
-      Array.from(prints).every(
-        (print) => print.getBBox().width > 0 && print.getAttribute("href").split("#")[0] === icon,
-      )
-    );
-  });
+  const icon = await page.locator('link[rel="icon"][type="image/svg+xml"]').getAttribute("href");
+  assert.equal(icon, "/favicon-blue.svg?v=3");
+  await page
+    .locator(".brand img")
+    .first()
+    .evaluate((img) => img.decode());
+  for (const img of await page.locator(".brand img").all()) {
+    assert.equal(await img.getAttribute("src"), icon);
+  }
   return page;
 }
 
 async function checkBounds(page) {
   const overflow = await page.evaluate(() => {
     const nodes = document.querySelectorAll(
-      ".intro-actions, .nav-bar, .section-row, .project article, .experience-controls, .footer-line, .resume-section, dialog",
+      ".intro-actions, .nav-bar, .section-row, .project article, .experience-controls, .footer-line, .resume-section, dialog, .recordings, .slide-nav",
     );
     return Array.from(nodes)
       .filter((el) => el.scrollWidth > el.clientWidth + 9)
@@ -111,6 +109,14 @@ async function checkScreens(page, count) {
     assert.equal(await screen.getAttribute("href"), Array.from(seen)[0]);
     await page.keyboard.press("ArrowLeft");
     assert.equal(await screen.getAttribute("href"), Array.from(seen).at(-1));
+    const strip = page.locator("dialog .proof-strip button");
+    assert.equal(await strip.count(), count);
+    await strip.nth(1).click();
+    assert.equal(
+      await screen.getAttribute("href"),
+      await strip.nth(1).locator("img").getAttribute("src"),
+    );
+    assert.equal(await strip.nth(1).getAttribute("aria-pressed"), "true");
   }
 }
 
@@ -129,6 +135,13 @@ async function checkCover(page, preview) {
   const hint = await preview.locator(".open-hint").boundingBox();
   const screen = await preview.locator(".interface").boundingBox();
   assert.ok(screen.x + screen.width < hint.x, "Plus icon overlaps the product screen");
+  const thumb = preview.locator(".proof-strip > span").nth(1);
+  await thumb.hover();
+  const image = await thumb.locator("img").getAttribute("src");
+  assert.equal(await preview.locator(".interface").getAttribute("src"), image);
+  await thumb.click();
+  assert.equal(await page.locator("dialog .project-screen").getAttribute("href"), image);
+  await button(page, "Close").click();
   await page.mouse.move(1, 1);
   await page.waitForFunction((el) => {
     return (
@@ -167,6 +180,25 @@ async function checkProjects(page, all) {
   }
 }
 
+async function checkCities(page, mobile) {
+  for (const [city, src] of [
+    ["Ann Arbor", "michigan-stadium"],
+    ["New York", "yankees-game"],
+  ]) {
+    const place = button(page, city);
+    if (mobile) await place.tap();
+    else await place.hover();
+    await page.locator('.city-print img[src*="' + src + '"]').evaluate((el) => el.decode());
+    if (mobile) await button(page, "Return to photo stack").tap();
+    else await page.mouse.move(2, 2);
+    await page.locator(".city-print").waitFor({ state: "detached" });
+    assert.match(
+      await page.locator('.print[aria-hidden="false"] img').getAttribute("src"),
+      /maya-gerdes-headshot/,
+    );
+  }
+}
+
 async function checkStack(page) {
   const stack = button(page, "Show next photo");
   const src = () => page.locator('.print[aria-hidden="false"] img').getAttribute("src");
@@ -181,6 +213,38 @@ async function checkStack(page) {
   await page.mouse.up();
   await page.waitForTimeout(500);
   assert.match(await src(), /softball-helmet/, "A drag must advance exactly one photo");
+}
+
+async function checkMusic(page) {
+  const audio = page.locator(".recordings audio");
+  assert.ok(await audio.evaluate((el) => el.paused));
+  await audio.evaluate((el) => {
+    el.muted = true;
+  });
+  const seek = page.getByRole("slider", { name: "Seek Clair de Lune" });
+  await seek.click();
+  await button(page, "Play Clair de Lune").click();
+  await page.waitForFunction(
+    () =>
+      document.querySelector("audio").currentTime > 18 && !document.querySelector("audio").paused,
+  );
+  await button(page, "Pause Clair de Lune").click();
+  assert.ok(await audio.evaluate((el) => el.paused));
+  await button(page, "Next recording").click();
+  assert.ok(await audio.evaluate((el) => el.paused));
+  await button(page, "Play By the lake").click();
+  await page.waitForFunction(() => document.querySelector("audio").currentTime > 0.05);
+  await button(page, "Previous recording").click();
+  await page.waitForFunction(() => {
+    const el = document.querySelector("audio");
+    return el.currentSrc.endsWith("clair-de-lune.m4a") && el.currentTime > 0 && !el.paused;
+  });
+  await page.locator("#work").evaluate((el) => el.scrollIntoView({ behavior: "instant" }));
+  await button(page, "Pause recording: Clair de Lune").click();
+  assert.ok(await audio.evaluate((el) => el.paused));
+  await button(page, "Play recording: Clair de Lune").click();
+  await page.locator(".recordings").scrollIntoViewIfNeeded();
+  await page.locator(".mini-record").waitFor({ state: "detached" });
 }
 
 async function checkPersonal(page, width) {
@@ -207,9 +271,11 @@ async function checkPersonal(page, width) {
     document.querySelector(".viewed-photo img")?.src.includes("softball"),
   );
   await button(page, "Close").click();
+  await checkMusic(page);
   for (const title of ["Clair de Lune at fifteen.", "Music by the lake."]) {
     await button(page, "Play " + title).click();
     await page.waitForFunction(() => document.querySelector("dialog video")?.currentTime > 0);
+    assert.ok(await page.locator(".recordings audio").evaluate((el) => el.paused));
     await page.keyboard.press("Escape");
     assert.equal(await page.locator("video").count(), 0);
   }
@@ -239,15 +305,18 @@ try {
       .locator(".prints img")
       .evaluateAll((images) => Promise.all(images.map((el) => el.decode())));
     await capture(page, `intro-${width}-${height}`);
+    if (width === 390 || (width === 1440 && height === 900)) await checkCities(page, width === 390);
     if (width === 1440 && height === 900) await checkStack(page);
     await visitSection(page, "work");
     await page.waitForFunction(() => document.querySelector(".project").style.opacity === "1");
     await capture(page, `work-${width}-${height}`);
     await button(page, "List view").click();
     await page.locator(".projects.list").waitFor();
+    await page.waitForTimeout(500);
     await checkBounds(page);
     await button(page, "Grid view").click();
     if ((width === 1440 && height === 900) || width === 390) {
+      await page.waitForTimeout(500);
       await checkProjects(page, width === 1440);
       await visitSection(page, "experience");
       await page.getByRole("tab", { name: "Work", exact: true }).focus();
@@ -274,13 +343,11 @@ try {
 
   const reduced = await open(1280, 800, "/", "reduce");
   await reduced.locator(".site-nav .brand").hover();
-  assert.ok(
+  assert.equal(
     await reduced
-      .locator(".site-nav .brand use")
-      .evaluateAll((prints) =>
-        prints.every((print) => getComputedStyle(print).transform === "none"),
-      ),
-    "The logo should stay still with reduced motion",
+      .locator(".site-nav .brand img")
+      .evaluate((img) => getComputedStyle(img).transform),
+    "none",
   );
   await button(reduced, "Show next photo").click();
   await visitSection(reduced, "experience");

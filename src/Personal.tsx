@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import { ArrowUpRight, RefreshCw, Play } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
 import { BackLink, EASE, Footer, Heading, Pager, SiteNav, Viewer } from "./Common";
+import { Recordings } from "./Recordings";
 import { personalArchiveItems, personalMedia, type PersonalMediaItem } from "./content";
 
 function PersonalMediaVisual({
@@ -216,6 +217,7 @@ export function PersonalSection() {
         </div>
       </div>
       <PersonalPhotos strip={strip} />
+      <Recordings />
     </section>
   );
 }
@@ -232,6 +234,7 @@ export function PersonalPage() {
         <p>Music, drawings, movement, the people I love, and a few places I keep returning to.</p>
       </header>
       <section className="wrap archive" aria-label="Personal archive">
+        <Recordings />
         <PersonalPhotos archive />
       </section>
       <Footer />

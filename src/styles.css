@@ -130,6 +130,11 @@ a:hover .lucide-arrow-up-right {
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
 }
+.nav-start {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
 .brand {
   justify-self: start;
   display: grid;
@@ -137,22 +142,13 @@ a:hover .lucide-arrow-up-right {
   min-height: 44px;
   min-width: 44px;
 }
-.brand svg {
-  fill: var(--blue);
-  overflow: visible;
-}
-.brand use {
-  transform-origin: 50% 78%;
+.brand img {
   transition: transform 0.4s var(--ease);
 }
-.brand:is(:hover, :focus-visible) use:first-child {
-  transform: rotate(-9deg);
-}
-.brand:is(:hover, :focus-visible) use:nth-child(2) {
-  transform: translateY(-2px);
-}
-.brand:is(:hover, :focus-visible) use:last-child {
-  transform: rotate(9deg);
+@media (prefers-reduced-motion: no-preference) {
+  .brand:is(:hover, :focus-visible) img {
+    transform: translateY(-2px);
+  }
 }
 .nav-links,
 .socials,
@@ -356,9 +352,9 @@ dialog::backdrop {
     padding: 7px 13px;
     gap: 7px;
   }
-  .brand svg {
-    width: 32px;
-    height: 32px;
+  .brand img {
+    width: 30px;
+    height: 30px;
   }
   .nav-links {
     display: none;
@@ -436,9 +432,6 @@ dialog::backdrop {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .brand use {
-    transform: none !important;
-  }
   *,
   *::before,
   *::after {

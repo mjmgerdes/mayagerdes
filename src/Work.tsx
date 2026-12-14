@@ -1,57 +1,124 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ArrowUpRight, LayoutGrid, List, Plus, Trophy } from "lucide-react";
 import { FaGithub } from "react-icons/fa6";
 import { motion, useReducedMotion } from "framer-motion";
 import { EASE, Heading, Pager, Reveal, Viewer } from "./Common";
 import { projects, type Project } from "./content";
 
-function ProjectImage({ project }: { project: Project }) {
-  const featured = project.name === "Praxigen" || project.name === "Relage";
-  return (
-    <span className={featured ? "project-image featured" : "project-image"}>
-      {featured && (
-        <>
-          <img
-            className="cover-art"
-            src={"/projects/" + project.name.toLowerCase() + "-glass.webp"}
-            alt=""
-          />
-          <span className="project-mark" aria-hidden="true">
-            {project.name === "Praxigen" ? (
-              <>
-                <img src="/logos/praxigen.png" alt="" />
-                Praxigen
-              </>
-            ) : (
-              <img src="/logos/relage.png" alt="" />
-            )}
-          </span>
-        </>
-      )}
-      <img
-        className="interface"
-        src={project.image}
-        alt={project.imageAlt}
-        loading={featured ? "eager" : "lazy"}
-      />
-      <span className="open-hint">
-        <Plus size={20} />
-      </span>
-    </span>
-  );
-}
-
-function ProjectDetails({ project, onClose }: { project: Project; onClose: () => void }) {
-  const [screen, setScreen] = useState(0);
-  const reduce = useReducedMotion();
-  const slides = [
+function screensFor(project: Project) {
+  return [
     {
       src: project.image,
       alt: project.imageAlt,
-      caption: project.name === "Praxigen" ? "Case queue" : "Product interface",
+      caption:
+        project.name === "Praxigen"
+          ? "Case queue"
+          : project.name === "Relage"
+            ? "Care dashboard"
+            : "Product interface",
     },
     ...(project.slides ?? []),
   ];
+}
+
+type Selection = { project: Project; screen: number };
+
+function ProjectPreview({
+  project,
+  list,
+  open,
+}: {
+  project: Project;
+  list: boolean;
+  open: (selection: Selection) => void;
+}) {
+  const featured = project.name === "Praxigen" || project.name === "Relage";
+  const reduce = useReducedMotion();
+  const [index, setIndex] = useState(0);
+  const screens = screensFor(project);
+  const browse = !list && screens.length > 1;
+  const screen = browse ? index : 0;
+
+  return (
+    <motion.button
+      layout={!reduce}
+      layoutDependency={list}
+      transition={{ layout: { duration: 0.42, ease: EASE } }}
+      className="preview"
+      aria-label={"Preview " + project.name}
+      aria-haspopup="dialog"
+      onPointerEnter={() => setIndex(0)}
+      onFocus={(event) => {
+        if (event.currentTarget.matches(":focus-visible")) setIndex(0);
+      }}
+      onKeyDown={(event) => {
+        if (!browse || !["ArrowRight", "ArrowLeft"].includes(event.key)) return;
+        event.preventDefault();
+        const delta = event.key === "ArrowRight" ? 1 : -1;
+        setIndex((index + delta + screens.length) % screens.length);
+      }}
+      onClick={() => open({ project, screen })}
+    >
+      <span className={featured ? "project-image featured" : "project-image"}>
+        {featured && (
+          <>
+            <img
+              className="cover-art"
+              src={"/projects/" + project.name.toLowerCase() + "-glass.webp"}
+              alt=""
+            />
+            <span className="project-mark" aria-hidden="true">
+              {project.name === "Praxigen" ? (
+                <>
+                  <img src="/logos/praxigen.png" alt="" />
+                  Praxigen
+                </>
+              ) : (
+                <img src="/logos/relage.png" alt="" />
+              )}
+            </span>
+          </>
+        )}
+        <img
+          className="interface"
+          src={screens[screen].src}
+          alt={screens[screen].alt}
+          loading={featured ? "eager" : "lazy"}
+        />
+        {browse && (
+          <>
+            <span className="sr-only" aria-live="polite">
+              {screens[screen].caption}
+            </span>
+            <span className="proof-strip" aria-hidden="true">
+              {screens.map((slide, i) => (
+                <span
+                  key={slide.src}
+                  data-current={i === screen}
+                  onPointerEnter={(e) => {
+                    if (e.pointerType === "mouse") setIndex(i);
+                  }}
+                >
+                  <img src={slide.src} alt="" loading="lazy" draggable={false} />
+                </span>
+              ))}
+            </span>
+          </>
+        )}
+        <span className="open-hint">
+          <Plus size={20} />
+        </span>
+      </span>
+    </motion.button>
+  );
+}
+
+function ProjectDetails({ selection, onClose }: { selection: Selection; onClose: () => void }) {
+  const { project } = selection;
+  const [screen, setScreen] = useState(selection.screen);
+  const start = useRef<React.Touch | null>(null);
+  const reduce = useReducedMotion();
+  const slides = screensFor(project);
   const step = (delta: number) => setScreen((i) => (i + delta + slides.length) % slides.length);
   const current = slides[screen];
 
@@ -71,6 +138,19 @@ function ProjectDetails({ project, onClose }: { project: Project; onClose: () =>
           rel="noreferrer"
           title="Open full-size image"
           aria-label={"Open full-size image: " + current.caption}
+          onTouchStart={(e) => {
+            start.current = e.touches.length === 1 ? e.touches[0] : null;
+          }}
+          onTouchCancel={() => {
+            start.current = null;
+          }}
+          onTouchEnd={(e) => {
+            if (!start.current || slides.length === 1) return;
+            const dx = e.changedTouches[0].clientX - start.current.clientX;
+            const dy = e.changedTouches[0].clientY - start.current.clientY;
+            if (Math.abs(dx) > Math.max(42, Math.abs(dy) * 1.5)) step(dx < 0 ? 1 : -1);
+            start.current = null;
+          }}
         >
           <motion.img
             src={current.src}
@@ -83,8 +163,22 @@ function ProjectDetails({ project, onClose }: { project: Project; onClose: () =>
         </a>
         {slides.length > 1 && (
           <div className="slide-nav">
-            <span aria-live="polite">
-              {screen + 1} / {slides.length} &nbsp; {current.caption}
+            <span aria-live="polite">{current.caption}</span>
+            <div className="proof-strip" role="group" aria-label="Project screens">
+              {slides.map((slide, i) => (
+                <button
+                  key={slide.src}
+                  aria-label={slide.caption}
+                  title={slide.caption}
+                  aria-pressed={i === screen}
+                  onClick={() => setScreen(i)}
+                >
+                  <img src={slide.src} alt="" />
+                </button>
+              ))}
+            </div>
+            <span className="screen-count">
+              {screen + 1} / {slides.length}
             </span>
             <Pager onStep={step} label="screen" />
           </div>
@@ -119,8 +213,25 @@ function ProjectDetails({ project, onClose }: { project: Project; onClose: () =>
 }
 
 export function Work() {
+  const reduce = useReducedMotion();
+  const views = useRef<HTMLDivElement>(null);
   const [list, setList] = useState(false);
-  const [selected, setSelected] = useState<Project | null>(null);
+  const [selected, setSelected] = useState<Selection | null>(null);
+  const switchView = (next: boolean) => {
+    if (next === list) return;
+    setList(next);
+    // Wait for the covers to move out of the way before revealing their new captions.
+    if (!reduce) {
+      views.current?.querySelectorAll("article > :not(.preview)").forEach((node) => {
+        node.animate([{ opacity: 0 }, { opacity: 1 }], {
+          delay: 225,
+          duration: 180,
+          fill: "backwards",
+          easing: "ease-out",
+        });
+      });
+    }
+  };
 
   return (
     <section className="wrap section work" id="work" aria-label="Selected work">
@@ -131,34 +242,41 @@ export function Work() {
             title="Grid view"
             aria-label="Grid view"
             aria-pressed={!list}
-            onClick={() => setList(false)}
+            onClick={() => switchView(false)}
           >
+            {!list && (
+              <motion.span
+                className="view-active"
+                layoutId="view-active"
+                transition={{ duration: reduce ? 0 : 0.25, ease: EASE }}
+              />
+            )}
             <LayoutGrid size={18} />
           </button>
           <button
             title="List view"
             aria-label="List view"
             aria-pressed={list}
-            onClick={() => setList(true)}
+            onClick={() => switchView(true)}
           >
+            {list && (
+              <motion.span
+                className="view-active"
+                layoutId="view-active"
+                transition={{ duration: reduce ? 0 : 0.25, ease: EASE }}
+              />
+            )}
             <List size={21} />
           </button>
         </div>
       </div>
-      <div className={list ? "projects list" : "projects grid"}>
+      <div className={list ? "projects list" : "projects grid"} ref={views}>
         {projects.map((project, index) => (
           <Reveal className="project" key={project.name} delay={(index % 2) * 0.065}>
             <article data-project={project.name} data-tone={index}>
-              <button
-                className="preview"
-                onClick={() => setSelected(project)}
-                aria-label={"Preview " + project.name}
-                aria-haspopup="dialog"
-              >
-                <ProjectImage project={project} />
-              </button>
+              <ProjectPreview project={project} list={list} open={setSelected} />
               <h3>
-                <button aria-haspopup="dialog" onClick={() => setSelected(project)}>
+                <button aria-haspopup="dialog" onClick={() => setSelected({ project, screen: 0 })}>
                   {project.name}
                 </button>
               </h3>
@@ -184,7 +302,7 @@ export function Work() {
           </Reveal>
         ))}
       </div>
-      {selected && <ProjectDetails project={selected} onClose={() => setSelected(null)} />}
+      {selected && <ProjectDetails selection={selected} onClose={() => setSelected(null)} />}
     </section>
   );
 }

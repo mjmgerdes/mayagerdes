@@ -810,6 +810,13 @@ export const personalArchive = {
     position: "50% 32%",
     shape: "portrait",
   },
+  michiganStadium: {
+    title: "Michigan Stadium",
+    image: "/personal/archive/additions/michigan-stadium.webp",
+    imageAlt: "A packed Michigan Stadium beneath a blue evening sky.",
+    position: "50% 56%",
+    shape: "portrait",
+  },
   labBench: {
     title: "CRISPR bench days.",
     detail: "Human genetics lab",
@@ -914,12 +921,6 @@ const addedPersonalMedia = {
     imageAlt: "Maya Gerdes and friends celebrating together at night in Michigan colors.",
     shape: "portrait",
   },
-  michiganStadium: {
-    title: "Michigan Stadium",
-    image: "/personal/archive/additions/michigan-stadium.webp",
-    imageAlt: "A packed Michigan Stadium beneath a blue evening sky.",
-    shape: "portrait",
-  },
   poolRobot: {
     title: "Pool robot",
     image: "/personal/archive/additions/pool-robot.webp",
@@ -982,7 +983,7 @@ export const personalArchiveItems: PersonalMediaItem[] = [
   addedPersonalMedia.hackathonRoom,
   personalArchive.redwoods,
   addedPersonalMedia.dogColoredPencil,
-  addedPersonalMedia.michiganStadium,
+  personalArchive.michiganStadium,
   personalArchive.clairDeLune,
   addedPersonalMedia.studentGroup,
   personalArchive.softballHelmet,

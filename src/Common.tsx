@@ -30,13 +30,7 @@ export function Reveal({
 }
 
 function PortfolioMark() {
-  return (
-    <svg viewBox="0 0 40 40" width="36" height="36" aria-hidden="true">
-      <use href="/monogram.svg?v=3#back" />
-      <use href="/monogram.svg?v=3#middle" />
-      <use href="/monogram.svg?v=3#front" />
-    </svg>
-  );
+  return <img src="/favicon-blue.svg?v=3" width="34" height="34" alt="" />;
 }
 
 const navItems = [
@@ -90,14 +84,17 @@ export function SiteNav({ page = "home" }: { page?: "home" | "personal" | "resum
   return (
     <nav className="site-nav" ref={nav} aria-label="Main">
       <div className="wrap nav-bar">
-        <a
-          className="brand"
-          aria-label="Maya Gerdes home"
-          href={home ? "#top" : "/"}
-          onClick={() => setOpen(false)}
-        >
-          <PortfolioMark />
-        </a>
+        <div className="nav-start">
+          <a
+            className="brand"
+            aria-label="Maya Gerdes home"
+            href={home ? "#top" : "/"}
+            onClick={() => setOpen(false)}
+          >
+            <PortfolioMark />
+          </a>
+          <div id="record-slot" />
+        </div>
         <button
           ref={menu}
           className="menu-button"
