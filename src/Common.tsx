@@ -49,6 +49,13 @@ export function SiteNav({ page = "home" }: { page?: "home" | "personal" | "resum
 
   useEffect(() => {
     const update = () => {
+      if (
+        home &&
+        window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1
+      ) {
+        setActive("personal");
+        return;
+      }
       const section = navItems.find(({ id }) => {
         const bounds = document.getElementById(id)?.getBoundingClientRect();
         return bounds && bounds.top <= 135 && bounds.bottom > 135;
@@ -57,7 +64,11 @@ export function SiteNav({ page = "home" }: { page?: "home" | "personal" | "resum
     };
     update();
     window.addEventListener("scroll", update, { passive: true });
-    return () => window.removeEventListener("scroll", update);
+    window.addEventListener("resize", update);
+    return () => {
+      window.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
   }, [home, page]);
 
   useEffect(() => {
@@ -84,17 +95,14 @@ export function SiteNav({ page = "home" }: { page?: "home" | "personal" | "resum
   return (
     <nav className="site-nav" ref={nav} aria-label="Main">
       <div className="wrap nav-bar">
-        <div className="nav-start">
-          <a
-            className="brand"
-            aria-label="Maya Gerdes home"
-            href={home ? "#top" : "/"}
-            onClick={() => setOpen(false)}
-          >
-            <PortfolioMark />
-          </a>
-          <div id="record-slot" />
-        </div>
+        <a
+          className="brand"
+          aria-label="Maya Gerdes home"
+          href={home ? "#top" : "/"}
+          onClick={() => setOpen(false)}
+        >
+          <PortfolioMark />
+        </a>
         <button
           ref={menu}
           className="menu-button"

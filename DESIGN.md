@@ -21,11 +21,16 @@ Borrow the principles, not their assets, palettes, copy, or branding.
 
 - Warm white paper, Instrument Serif headings and DM Sans for reading. Lead the interactive photo stack with the headshot. The two city names preview their stadium photos without advancing the stack.
 - Lead with the founder bio and current work. Keep the longer introduction in About.
-- Praxigen and Relage share the first row. The grid and list draw from the same eight projects. The preview opens a dialog and the arrow goes straight to the destination.
+- Praxigen and Relage share the first row. In grid view on wide screens, hovering or focusing a project in the index below changes the shared preview. Touch screens show each project's own image. The preview opens a dialog and the arrow goes straight to the destination.
 - Center Praxigen and Relage on pale glass covers. Reveal a contact sheet on hover or keyboard focus. Open the selected screen in the viewer, with swiping on touch devices.
 - Keep vertical scrolling free. The personal strip uses native horizontal swipe, snap points, and step controls. The full archive lives at /me.
 - Use quick spring feedback on the photo stack and tab highlights. Respect reduced motion and keep all interactions available by keyboard.
-- Keep the music player silent until the visitor starts it. When playback scrolls out of view, offer pause and resume in the navigation. Never play a video and a recording together.
+- Music lives in the gallery as the original videos. There is no separate player.
+- Layer cobalt linework behind and in front of the prints. The same engraved treatment carries into the scroll-linked cortex at the thesis. Manual rotation takes priority over scrolling. About uses three photos from Maya's archive instead of repeating the opening headshot.
+
+## Cortex artwork
+
+The model is a simplified adaptation of Anderson Winkler's [Brain for Blender](https://brainder.org/research/brain-for-blender/). See [the credits and license](public/cortex-license.txt) for the source archive. To rebuild the geometry from the extracted OBJ files, run `node scripts/prepare-cortex.mjs path/to/pial_Full_obj`. The fallback `public/cortex.webp` is a still from the same renderer at the initial angle. Keep the credit link visible with either version.
 
 ## Verification
 

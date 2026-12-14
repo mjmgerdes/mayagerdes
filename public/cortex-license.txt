@@ -1,0 +1,12 @@
+Brain for Blender, by Anderson Winkler
+https://brainder.org/research/brain-for-blender/
+Source: Pial, full hemispheres, OBJ
+https://s3.us-east-2.amazonaws.com/brainder/software/brain4blender/smallfiles/pial_Full_obj.tar.bz2
+
+The original model and this adaptation (cortex.bin and the illustrated
+cortex views) are licensed under Creative Commons Attribution-ShareAlike
+3.0 Unported: https://creativecommons.org/licenses/by-sa/3.0/
+
+Changes: joined, reoriented, simplified and quantized the left and right
+meshes for interactive rendering, added a blue contour illustration.
+This is artwork, not a clinical visualization.

@@ -3,6 +3,7 @@ import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } fr
 import { Mail, MapPin } from "lucide-react";
 import { EASE, SocialLinks } from "./Common";
 import { personalArchive, projectLinks, links } from "./content";
+import { PortraitLines } from "./PortraitLines";
 
 const photos = [
   {
@@ -40,6 +41,7 @@ function PhotoStack({ city, reset }: { city: City | null; reset: () => void }) {
 
   return (
     <motion.div ref={stack} className="photo-stack" style={{ y: reduce ? 0 : y }}>
+      <PortraitLines />
       <button
         className="prints"
         type="button"
@@ -181,37 +183,42 @@ export function Intro() {
     visible: { opacity: 1, y: 0, transition: { duration: 0.65, ease: EASE } },
   };
   return (
-    <header className="intro wrap">
-      <motion.div
-        className="intro-copy"
-        initial={reduce ? false : "hidden"}
-        animate="visible"
-        transition={{ staggerChildren: 0.075 }}
-      >
-        <motion.div className="location" variants={entry}>
-          <MapPin size={16} strokeWidth={1.8} />
-          {cityButton("Ann Arbor")} / {cityButton("New York")}
+    <header className="portrait-stage">
+      <div className="intro wrap">
+        <motion.div
+          className="intro-copy"
+          initial={reduce ? false : "hidden"}
+          animate="visible"
+          transition={{ staggerChildren: 0.075 }}
+        >
+          <motion.div className="location" variants={entry}>
+            <MapPin size={16} strokeWidth={1.8} />
+            {cityButton("Ann Arbor")} / {cityButton("New York")}
+          </motion.div>
+          <motion.h1 variants={entry}>
+            Maya <em>Gerdes</em>
+          </motion.h1>
+          <motion.p className="intro-line" variants={entry}>
+            I founded{" "}
+            <a href={projectLinks.praxigen} target="_blank" rel="noreferrer">
+              <img src="/logos/praxigen.png" alt="" />
+              Praxigen
+            </a>{" "}
+            to help doctors get insurance approval for treatment. I study{" "}
+            <a className="cortex-link" href="#neuroscience">
+              neuroscience
+            </a>{" "}
+            at the <a href="#about">University of Michigan</a>.
+          </motion.p>
+          <motion.div className="intro-actions" variants={entry}>
+            <a className="email" href={links.email}>
+              <Mail size={18} /> mjgerdes@umich.edu
+            </a>
+            <SocialLinks />
+          </motion.div>
         </motion.div>
-        <motion.h1 variants={entry}>
-          Maya <em>Gerdes</em>
-        </motion.h1>
-        <motion.p className="intro-line" variants={entry}>
-          I founded{" "}
-          <a href={projectLinks.praxigen} target="_blank" rel="noreferrer">
-            <img src="/logos/praxigen.png" alt="" />
-            Praxigen
-          </a>{" "}
-          to help doctors get insurance approval for treatment. I study neuroscience at the{" "}
-          <a href="#about">University of Michigan</a>.
-        </motion.p>
-        <motion.div className="intro-actions" variants={entry}>
-          <a className="email" href={links.email}>
-            <Mail size={18} /> mjgerdes@umich.edu
-          </a>
-          <SocialLinks />
-        </motion.div>
-      </motion.div>
-      <PhotoStack city={city} reset={reset} />
+        <PhotoStack city={city} reset={reset} />
+      </div>
     </header>
   );
 }

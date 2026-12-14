@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { ArrowUpRight, LayoutGrid, List, Plus, Trophy } from "lucide-react";
 import { FaGithub } from "react-icons/fa6";
-import { motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { EASE, Heading, Pager, Reveal, Viewer } from "./Common";
 import { projects, type Project } from "./content";
 
@@ -212,11 +212,58 @@ function ProjectDetails({ selection, onClose }: { selection: Selection; onClose:
   );
 }
 
+function IndexPreview({
+  project,
+  open,
+}: {
+  project: Project;
+  open: (selection: Selection) => void;
+}) {
+  const reduce = useReducedMotion();
+  return (
+    <div className="index-preview">
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        aria-label={"Enlarge " + project.name}
+        onClick={() => open({ project, screen: 0 })}
+      >
+        <AnimatePresence initial={false}>
+          <motion.span
+            key={project.name}
+            className="project-image"
+            data-tone={projects.indexOf(project)}
+            initial={reduce ? false : { clipPath: "inset(100% 0 0 0)" }}
+            animate={{ clipPath: "inset(0% 0 0 0)" }}
+            exit={{ opacity: 0, transition: { delay: reduce ? 0 : 0.43, duration: 0 } }}
+            transition={{ duration: reduce ? 0 : 0.42, ease: EASE }}
+          >
+            <motion.img
+              className="interface"
+              src={project.image}
+              alt={project.imageAlt}
+              initial={reduce ? false : { y: 32 }}
+              animate={{ y: 0 }}
+              transition={{ duration: 0.54, ease: EASE }}
+            />
+          </motion.span>
+        </AnimatePresence>
+      </button>
+      <div>
+        <strong>{project.name}</strong>
+        <span>{project.role}</span>
+        <span>{project.year}</span>
+      </div>
+    </div>
+  );
+}
+
 export function Work() {
   const reduce = useReducedMotion();
   const views = useRef<HTMLDivElement>(null);
   const [list, setList] = useState(false);
   const [selected, setSelected] = useState<Selection | null>(null);
+  const [current, setCurrent] = useState(projects[2]);
   const switchView = (next: boolean) => {
     if (next === list) return;
     setList(next);
@@ -233,6 +280,44 @@ export function Work() {
     }
   };
 
+  const entry = (project: Project, index: number) => (
+    <Reveal className="project" key={project.name} delay={(index % 2) * 0.065}>
+      <article
+        data-project={project.name}
+        data-tone={index}
+        data-current={project === current}
+        onPointerEnter={() => {
+          if (index > 1 && !list) setCurrent(project);
+        }}
+        onFocus={() => {
+          if (index > 1 && !list) setCurrent(project);
+        }}
+      >
+        <ProjectPreview project={project} list={list} open={setSelected} />
+        <h3>
+          <button aria-haspopup="dialog" onClick={() => setSelected({ project, screen: 0 })}>
+            {project.name}
+          </button>
+        </h3>
+        <p className="summary">{project.summary}</p>
+        <a
+          className="project-out"
+          target="_blank"
+          rel="noreferrer"
+          href={project.href}
+          title={project.linkLabel ?? "Open " + project.name}
+          aria-label={"Open " + project.name + (project.linkLabel ? ": " + project.linkLabel : "")}
+        >
+          <ArrowUpRight size={22} />
+        </a>
+        {project.award && (
+          <a className="award" target="_blank" rel="noreferrer" href={project.award.href}>
+            <Trophy size={15} /> {project.award.label} <ArrowUpRight size={14} />
+          </a>
+        )}
+      </article>
+    </Reveal>
+  );
   return (
     <section className="wrap section work" id="work" aria-label="Selected work">
       <div className="section-row">
@@ -271,36 +356,13 @@ export function Work() {
         </div>
       </div>
       <div className={list ? "projects list" : "projects grid"} ref={views}>
-        {projects.map((project, index) => (
-          <Reveal className="project" key={project.name} delay={(index % 2) * 0.065}>
-            <article data-project={project.name} data-tone={index}>
-              <ProjectPreview project={project} list={list} open={setSelected} />
-              <h3>
-                <button aria-haspopup="dialog" onClick={() => setSelected({ project, screen: 0 })}>
-                  {project.name}
-                </button>
-              </h3>
-              <p className="summary">{project.summary}</p>
-              <a
-                className="project-out"
-                target="_blank"
-                rel="noreferrer"
-                href={project.href}
-                title={project.linkLabel ?? "Open " + project.name}
-                aria-label={
-                  "Open " + project.name + (project.linkLabel ? ": " + project.linkLabel : "")
-                }
-              >
-                <ArrowUpRight size={22} />
-              </a>
-              {project.award && (
-                <a className="award" target="_blank" rel="noreferrer" href={project.award.href}>
-                  <Trophy size={15} /> {project.award.label} <ArrowUpRight size={14} />
-                </a>
-              )}
-            </article>
-          </Reveal>
-        ))}
+        {projects.slice(0, 2).map(entry)}
+        <div className="work-index">
+          <div className="index-rows">
+            {projects.slice(2).map((project, i) => entry(project, i + 2))}
+          </div>
+          {!list && <IndexPreview project={current} open={setSelected} />}
+        </div>
       </div>
       {selected && <ProjectDetails selection={selected} onClose={() => setSelected(null)} />}
     </section>

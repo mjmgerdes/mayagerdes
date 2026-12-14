@@ -1,9 +1,13 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { ArrowUpRight, RefreshCw, Play } from "lucide-react";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { BackLink, EASE, Footer, Heading, Pager, SiteNav, Viewer } from "./Common";
-import { Recordings } from "./Recordings";
-import { personalArchiveItems, personalMedia, type PersonalMediaItem } from "./content";
+import {
+  personalArchive,
+  personalArchiveItems,
+  personalMedia,
+  type PersonalMediaItem,
+} from "./content";
 
 function PersonalMediaVisual({
   item,
@@ -134,6 +138,42 @@ function PhotoViewer({
   );
 }
 
+const snapshots = [
+  personalArchive.michiganStadium,
+  personalArchive.labBench,
+  personalArchive.eyeStudy,
+];
+
+export function AboutPhotos() {
+  const target = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState<number | null>(null);
+  const reduced = useReducedMotion();
+  const { scrollYProgress } = useScroll({ target, offset: ["start end", "end start"] });
+  const slow = useTransform(scrollYProgress, [0, 1], [28, -20]);
+  const fast = useTransform(scrollYProgress, [0, 1], [88, -38]);
+  const near = useTransform(scrollYProgress, [0, 1], [124, -58]);
+  return (
+    <div ref={target} className="snapshots">
+      {snapshots.map((item, i) => (
+        <motion.button
+          type="button"
+          key={item.title}
+          className="snapshot"
+          aria-label={"Enlarge " + item.title}
+          aria-haspopup="dialog"
+          onClick={() => setActive(i)}
+          style={{ y: reduced ? 0 : [slow, fast, near][i] }}
+        >
+          <img src={item.image} loading="lazy" alt={item.imageAlt} />
+        </motion.button>
+      ))}
+      {active !== null && (
+        <PhotoViewer start={active} items={snapshots} close={() => setActive(null)} />
+      )}
+    </div>
+  );
+}
+
 function PersonalPhotos({
   archive = false,
   strip,
@@ -147,7 +187,10 @@ function PersonalPhotos({
     <>
       <div className={archive ? "personal-feed" : "personal-strip"} ref={strip}>
         {items.map((item, i) => (
-          <figure key={item.title} className={"personal-photo shape-" + item.shape}>
+          <figure
+            key={item.title}
+            className={"personal-photo shape-" + item.shape + (item.video ? " film" : "")}
+          >
             {item.secondaryImage ? (
               <PersonalMediaVisual item={item} />
             ) : (
@@ -171,7 +214,12 @@ function PersonalPhotos({
                 )}
               </button>
             )}
-            {!archive && <figcaption>{item.shortTitle}</figcaption>}
+            {!archive && (
+              <figcaption>
+                <span aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
+                {item.shortTitle}
+              </figcaption>
+            )}
           </figure>
         ))}
       </div>
@@ -201,9 +249,12 @@ export function PersonalSection() {
   }, []);
   const step = (delta: number) => {
     const row = strip.current!;
-    const stride =
-      row.children[1].getBoundingClientRect().left - row.children[0].getBoundingClientRect().left;
-    row.scrollBy({ left: delta * stride, behavior: reduce ? "instant" : "smooth" });
+    const first = row.children[0].getBoundingClientRect().left;
+    const stops = Array.from(row.children, (child) => child.getBoundingClientRect().left - first);
+    if (delta < 0) stops.reverse();
+    const target = stops.find((x) => (x - row.scrollLeft) * delta > 2);
+    if (target !== undefined)
+      row.scrollTo({ left: target, behavior: reduce ? "instant" : "smooth" });
   };
   return (
     <section className="wrap section personal" id="personal">
@@ -217,7 +268,6 @@ export function PersonalSection() {
         </div>
       </div>
       <PersonalPhotos strip={strip} />
-      <Recordings />
     </section>
   );
 }
@@ -234,7 +284,6 @@ export function PersonalPage() {
         <p>Music, drawings, movement, the people I love, and a few places I keep returning to.</p>
       </header>
       <section className="wrap archive" aria-label="Personal archive">
-        <Recordings />
         <PersonalPhotos archive />
       </section>
       <Footer />

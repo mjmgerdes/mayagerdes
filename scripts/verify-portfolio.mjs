@@ -50,13 +50,14 @@ async function open(width, height, path = "/", reducedMotion = "no-preference") 
   for (const img of await page.locator(".brand img").all()) {
     assert.equal(await img.getAttribute("src"), icon);
   }
+  assert.equal(await page.locator("audio, .recordings, #record-slot").count(), 0);
   return page;
 }
 
 async function checkBounds(page) {
   const overflow = await page.evaluate(() => {
     const nodes = document.querySelectorAll(
-      ".intro-actions, .nav-bar, .section-row, .project article, .experience-controls, .footer-line, .resume-section, dialog, .recordings, .slide-nav",
+      ".intro-actions, .nav-bar, .section-row, .project article, .experience-controls, .footer-line, .resume-section, dialog, .slide-nav",
     );
     return Array.from(nodes)
       .filter((el) => el.scrollWidth > el.clientWidth + 9)
@@ -152,6 +153,17 @@ async function checkCover(page, preview) {
 }
 
 async function checkProjects(page, all) {
+  if (all) {
+    const row = page.locator('[data-project="Gordon"] .preview');
+    await row.focus();
+    const enlarged = button(page, "Enlarge Gordon");
+    await enlarged.waitFor();
+    await enlarged.click();
+    await page.getByRole("dialog", { name: "Gordon" }).waitFor();
+    await page.keyboard.press("Escape");
+    await page.locator('[data-project="NeurTalk"]').hover();
+    await button(page, "Enlarge NeurTalk").waitFor();
+  }
   const previews = page.locator(".preview");
   for (const [i, name] of names.entries()) {
     if (!all && i > 1) break;
@@ -178,6 +190,55 @@ async function checkProjects(page, all) {
       name + " did not restore focus",
     );
   }
+}
+
+async function checkArtwork(page, width) {
+  const art = page.locator(".cortex canvas");
+  await art.evaluate((el) => el.scrollIntoView({ behavior: "instant", block: "center" }));
+  const rotation = page.getByRole("slider", { name: "Rotate cerebral cortex" });
+  await rotation.waitFor();
+  await page.waitForTimeout(700);
+  await capture(page, "cortex-" + width);
+  // Sample rendered pixels, not just the canvas bounds. WebGL clears its buffer after a frame.
+  const sample = async () => {
+    const pixels = await art.screenshot();
+    return page.evaluate(async (data) => {
+      const img = new Image();
+      img.src = "data:image/png;base64," + data;
+      await img.decode();
+      const ctx = document.createElement("canvas").getContext("2d");
+      ctx.drawImage(img, 0, 0, 110, 90);
+      const rgba = ctx.getImageData(0, 0, 110, 90).data;
+      let ink = 0,
+        edge = 0,
+        sum = 0;
+      for (let i = 0; i < rgba.length; i += 4) {
+        if (rgba[i + 2] - rgba[i] < 42) continue;
+        ink++;
+        sum += i;
+        const x = (i / 4) % 110;
+        const y = Math.floor(i / 440);
+        if (!x || x === 109 || !y || y === 89) edge++;
+      }
+      return { ink, edge, sum };
+    }, pixels.toString("base64"));
+  };
+  const before = await sample();
+  assert.ok(before.ink > 1500 && before.edge === 0, JSON.stringify(before));
+  await rotation.press("End");
+  await page.waitForTimeout(750);
+  assert.equal(await rotation.inputValue(), "180");
+  const after = await sample();
+  assert.ok(
+    after.ink > 1500 && after.edge === 0 && after.sum !== before.sum,
+    JSON.stringify(after),
+  );
+  const box = await art.boundingBox();
+  await page.mouse.move(box.x + box.width * 0.78, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.24, box.y + box.height / 2, { steps: 6 });
+  await page.mouse.up();
+  assert.ok(Number(await rotation.inputValue()) < 60);
 }
 
 async function checkCities(page, mobile) {
@@ -215,38 +276,6 @@ async function checkStack(page) {
   assert.match(await src(), /softball-helmet/, "A drag must advance exactly one photo");
 }
 
-async function checkMusic(page) {
-  const audio = page.locator(".recordings audio");
-  assert.ok(await audio.evaluate((el) => el.paused));
-  await audio.evaluate((el) => {
-    el.muted = true;
-  });
-  const seek = page.getByRole("slider", { name: "Seek Clair de Lune" });
-  await seek.click();
-  await button(page, "Play Clair de Lune").click();
-  await page.waitForFunction(
-    () =>
-      document.querySelector("audio").currentTime > 18 && !document.querySelector("audio").paused,
-  );
-  await button(page, "Pause Clair de Lune").click();
-  assert.ok(await audio.evaluate((el) => el.paused));
-  await button(page, "Next recording").click();
-  assert.ok(await audio.evaluate((el) => el.paused));
-  await button(page, "Play By the lake").click();
-  await page.waitForFunction(() => document.querySelector("audio").currentTime > 0.05);
-  await button(page, "Previous recording").click();
-  await page.waitForFunction(() => {
-    const el = document.querySelector("audio");
-    return el.currentSrc.endsWith("clair-de-lune.m4a") && el.currentTime > 0 && !el.paused;
-  });
-  await page.locator("#work").evaluate((el) => el.scrollIntoView({ behavior: "instant" }));
-  await button(page, "Pause recording: Clair de Lune").click();
-  assert.ok(await audio.evaluate((el) => el.paused));
-  await button(page, "Play recording: Clair de Lune").click();
-  await page.locator(".recordings").scrollIntoViewIfNeeded();
-  await page.locator(".mini-record").waitFor({ state: "detached" });
-}
-
 async function checkPersonal(page, width) {
   const row = page.locator(".personal-strip");
   const next = button(page, "Next collection item");
@@ -271,11 +300,9 @@ async function checkPersonal(page, width) {
     document.querySelector(".viewed-photo img")?.src.includes("softball"),
   );
   await button(page, "Close").click();
-  await checkMusic(page);
   for (const title of ["Clair de Lune at fifteen.", "Music by the lake."]) {
     await button(page, "Play " + title).click();
     await page.waitForFunction(() => document.querySelector("dialog video")?.currentTime > 0);
-    assert.ok(await page.locator(".recordings audio").evaluate((el) => el.paused));
     await page.keyboard.press("Escape");
     assert.equal(await page.locator("video").count(), 0);
   }
@@ -318,6 +345,7 @@ try {
     if ((width === 1440 && height === 900) || width === 390) {
       await page.waitForTimeout(500);
       await checkProjects(page, width === 1440);
+      await checkArtwork(page, width);
       await visitSection(page, "experience");
       await page.getByRole("tab", { name: "Work", exact: true }).focus();
       for (const [key, label] of [
@@ -334,6 +362,9 @@ try {
           .evaluateAll((images) => Promise.all(images.map((el) => el.decode())));
       }
       await visitSection(page, "about");
+      await page.locator(".snapshot").last().click();
+      await page.locator('.viewed-photo img[src*="eye-study"]').waitFor();
+      await button(page, "Close").click();
       await visitSection(page, "personal");
       await checkPersonal(page, width);
     }

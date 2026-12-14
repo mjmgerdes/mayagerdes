@@ -130,11 +130,6 @@ a:hover .lucide-arrow-up-right {
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
 }
-.nav-start {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
 .brand {
   justify-self: start;
   display: grid;
