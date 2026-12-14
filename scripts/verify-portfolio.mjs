@@ -42,7 +42,7 @@ async function open(width, height, path = "/", reducedMotion = "no-preference") 
       matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
   const icon = await page.locator('link[rel="icon"][type="image/svg+xml"]').getAttribute("href");
-  assert.equal(icon, "/favicon-blue.svg?v=3");
+  assert.equal(icon, "/favicon-blue.svg?v=4");
   await page
     .locator(".brand img")
     .first()
@@ -192,6 +192,32 @@ async function checkProjects(page, all) {
   }
 }
 
+async function checkDepth(page, reduced = false) {
+  const measure = () =>
+    page.evaluate(() => {
+      const top = (selector) => document.querySelector(selector).getBoundingClientRect().top;
+      return {
+        prints: top('.print[data-layer="0"]') - top('.print[data-layer="2"]'),
+        glass: top(".featured .cover-art") - top(".featured"),
+      };
+    });
+  const before = await measure();
+  await page.evaluate(() => scrollTo({ top: 220, behavior: "instant" }));
+  await page.waitForTimeout(320);
+  const after = await measure();
+  if (reduced) {
+    assert.ok(
+      Math.abs(after.prints - before.prints) < 1 && Math.abs(after.glass - before.glass) < 1,
+    );
+  } else {
+    assert.ok(after.prints > before.prints + 8, "The prints should separate on scroll");
+    assert.ok(after.glass > before.glass + 2, "The glass should move behind the mark");
+  }
+  await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+  await page.waitForTimeout(320);
+  assert.ok(Math.abs((await measure()).prints - before.prints) < 1, "Prints should return to rest");
+}
+
 async function checkArtwork(page, width) {
   const art = page.locator(".cortex canvas");
   const plate = page.locator(".thesis");
@@ -204,6 +230,7 @@ async function checkArtwork(page, width) {
   await plate.evaluate((el) => el.scrollIntoView({ behavior: "instant" }));
   const rotation = page.getByRole("slider", { name: "Rotate cerebral cortex" });
   await rotation.waitFor();
+  await paper.locator("img").evaluate((img) => img.decode());
   await page.waitForTimeout(700);
   await capture(page, "cortex-" + width);
   // Sample rendered pixels, not just the canvas bounds. WebGL clears its buffer after a frame.
@@ -233,10 +260,18 @@ async function checkArtwork(page, width) {
   const before = await sample();
   assert.ok(before.ink > 1500 && before.edge === 0, JSON.stringify(before));
   assert.notEqual(await paper.evaluate((el) => getComputedStyle(el).clipPath), inset);
+  const depth = () =>
+    plate.evaluate((el) => {
+      const offset = (selector) =>
+        el.querySelector(selector).getBoundingClientRect().top - el.getBoundingClientRect().top;
+      return offset(".plate-paper img") - offset(".cortex-print");
+    });
+  const initialDepth = await depth();
   const startAngle = await rotation.inputValue();
   await page.evaluate(() => scrollBy({ top: 110, behavior: "instant" }));
   await page.waitForTimeout(520);
   assert.notEqual(startAngle, await rotation.inputValue(), "The model should follow the scroll");
+  assert.ok((await depth()) > initialDepth + 5, "The shoreline should lag behind the print");
   await rotation.press("End");
   await page.waitForTimeout(750);
   assert.equal(await rotation.inputValue(), "180");
@@ -313,6 +348,10 @@ async function checkPersonal(page, width) {
         : percent === 0 && strip.scrollLeft === 0;
     }, position);
   assert.equal(await row.locator("figure").count(), 8);
+  assert.ok(
+    await row.evaluate((el) => el.scrollHeight === el.clientHeight),
+    "Gallery must fit vertically",
+  );
   if (width === 1440) {
     const { x, y, width } = await row.locator(".photo-button").nth(1).boundingBox();
     await page.mouse.move(x + width / 2, y + 100);
@@ -384,7 +423,10 @@ try {
       .locator(".prints img")
       .evaluateAll((images) => Promise.all(images.map((el) => el.decode())));
     await capture(page, `intro-${width}-${height}`);
-    if (width === 390 || (width === 1440 && height === 900)) await checkCities(page, width === 390);
+    if (width === 390 || (width === 1440 && height === 900)) {
+      await checkDepth(page);
+      await checkCities(page, width === 390);
+    }
     if (width === 1440 && height === 900) await checkStack(page);
     await visitSection(page, "work");
     await page.waitForFunction(() => document.querySelector(".project").style.opacity === "1");
@@ -434,6 +476,7 @@ try {
   }
 
   const reduced = await open(1280, 800, "/", "reduce");
+  await checkDepth(reduced, true);
   assert.equal(
     await reduced.locator(".plate-paper").evaluate((el) => getComputedStyle(el).clipPath),
     "none",

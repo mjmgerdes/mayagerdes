@@ -54,8 +54,8 @@ const engraving = `
       hatch = mix(hatch, width * 2., smoothstep(.4, 1., aa));
       float edge = 1. - smoothstep(.0, .37, n.z);
       float ink = max(edge, max(hatch, .80 * pow(1. - shade, 2.)));
-      vec3 ground = vec3(32., 76., 250.) / 255.;
-      vec3 silver = mix(vec3(.48, .78, 1.), vec3(1.), shade);
+      vec3 ground = vec3(.07, .18, .27);
+      vec3 silver = mix(vec3(.48, .74, .84), vec3(.995, .985, .94), shade);
       float density = max(edge, 1. - ink) * smoothstep(-.12, .12, sweep);
       gl_FragColor = vec4(mix(ground, silver, density), 1.);
     }

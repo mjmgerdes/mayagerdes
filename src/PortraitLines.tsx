@@ -1,21 +1,23 @@
 import { useEffect, useRef } from "react";
-import { animate, useMotionValue, useReducedMotion, useScroll, useSpring } from "framer-motion";
+import {
+  animate,
+  useMotionValue,
+  useReducedMotion,
+  useSpring,
+  type MotionValue,
+} from "framer-motion";
 import { EASE } from "./Common";
 
 // Two halves of the same family of curves, printed either side of the photographs.
 const spring = { stiffness: 62, damping: 16, mass: 1 };
 
-export function PortraitLines() {
+export function PortraitLines({ progress: scrollYProgress }: { progress: MotionValue<number> }) {
   const back = useRef<HTMLCanvasElement>(null);
   const front = useRef<HTMLCanvasElement>(null);
   const x = useSpring(0, spring);
   const y = useSpring(0, spring);
   const ink = useMotionValue(0);
   const reduce = useReducedMotion();
-  const { scrollYProgress } = useScroll({
-    target: back,
-    offset: ["start start", "end start"],
-  });
 
   useEffect(() => {
     const under = back.current!;
@@ -44,10 +46,10 @@ export function PortraitLines() {
         const s = r - 0.5;
         const bend = Math.sin(r * Math.PI);
         const left = 87 - 42 * s + 14 * dx + 35 * t;
-        const rise = 452 + 130 * s + 27 * dy + dx * 43;
+        const rise = 452 + 130 * s + 27 * dy + dx * 43 - 88 * t;
         const right = 887 - 124 * s + 19 * dx;
-        const drop = 203 + s * 128 - 39 * dy + t * 59;
-        const color = `rgba(${13 + r * 13},${49 + 37 * r},246,${0.58 + bend * 0.28})`;
+        const drop = 203 + s * 128 - 39 * dy + t * 125;
+        const color = `rgba(${31 + r * 61},${78 + r * 76},${123 + r * 63},${0.75 + bend * 0.2})`;
         a.beginPath();
         a.strokeStyle = color;
         a.moveTo(left, rise);

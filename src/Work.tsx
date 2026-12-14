@@ -268,8 +268,27 @@ export function Work() {
   useGSAP(
     () => {
       if (list) return;
-      const touch = gsap.matchMedia();
-      touch.add("(hover: none) and (prefers-reduced-motion: no-preference)", () => {
+      const media = gsap.matchMedia();
+      media.add("(prefers-reduced-motion: no-preference)", () => {
+        for (const cover of views.current!.querySelectorAll(".featured")) {
+          // Move only the image plane, independently of hover and touch reveals.
+          gsap.fromTo(
+            cover,
+            { "--shift": "-8.5%" },
+            {
+              "--shift": "8.5%",
+              ease: "none",
+              scrollTrigger: {
+                trigger: cover,
+                start: "top bottom",
+                end: "bottom top",
+                scrub: true,
+              },
+            },
+          );
+        }
+      });
+      media.add("(hover: none) and (prefers-reduced-motion: no-preference)", () => {
         for (const cover of views.current!.querySelectorAll(".featured")) {
           gsap
             .timeline({

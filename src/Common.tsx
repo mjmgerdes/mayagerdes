@@ -30,7 +30,7 @@ export function Reveal({
 }
 
 function PortfolioMark() {
-  return <img src="/favicon-blue.svg?v=3" width="34" height="34" alt="" />;
+  return <img src="/favicon-blue.svg?v=4" width="34" height="34" alt="" />;
 }
 
 const navItems = [

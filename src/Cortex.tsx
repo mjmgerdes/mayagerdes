@@ -28,8 +28,21 @@ export function Neuroscience() {
             { clipPath: "inset(0px 0px round 0px)", duration: 1 },
             0,
           )
-          .from(".thesis-copy", { y: 40, duration: 1 }, 0)
-          .from(".cortex", { scale: 0.88, duration: 1 }, 0);
+          .from(".cortex", { scale: 0.9, duration: 1 }, 0);
+
+        // Keep the quote in normal flow. The horizon lags behind the print.
+        gsap
+          .timeline({
+            defaults: { ease: "none", duration: 1 },
+            scrollTrigger: {
+              trigger: plate,
+              start: "top bottom",
+              end: "bottom top",
+              scrub: true,
+            },
+          })
+          .fromTo(".plate-paper img", { yPercent: -5 }, { yPercent: 11 }, 0)
+          .fromTo(".cortex-print", { yPercent: 8 }, { yPercent: -8 }, 0);
 
         // The work index can change height without a window resize (grid/list).
         const observer = new ResizeObserver(() => ScrollTrigger.refresh());
@@ -42,7 +55,9 @@ export function Neuroscience() {
 
   return (
     <aside ref={section} id="neuroscience" className="thesis" aria-label="Neuroscience and design">
-      <div className="plate-paper" aria-hidden="true" />
+      <div className="plate-paper" aria-hidden="true">
+        <img src="/blue-hour.webp" loading="lazy" alt="" />
+      </div>
       <div className="wrap thesis-layout">
         <div className="thesis-copy">
           <blockquote>
@@ -150,7 +165,7 @@ function Cortex() {
         <canvas
           ref={canvas}
           role="img"
-          aria-label="Cobalt line study of the cerebral cortex"
+          aria-label="Engraved line study of the cerebral cortex"
           onPointerDown={(event) => {
             if (!ready || !event.isPrimary || event.button !== 0) return;
             event.currentTarget.setPointerCapture(event.pointerId);

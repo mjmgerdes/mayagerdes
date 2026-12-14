@@ -1,12 +1,13 @@
 @import "lenis/dist/lenis.css";
 
 :root {
-  --paper: #fcfbf8;
-  --ink: #191917;
-  --body: #424340;
-  --muted: #676761;
-  --line: #deded8;
-  --blue: #204cfa;
+  --paper: #faf9f5;
+  --ink: #181f23;
+  --body: #3c464b;
+  --muted: #5f696e;
+  --line: #d8dbd7;
+  --blue: #285c83;
+  --night: #122e45;
   --dark: #17181b;
   --display: "Instrument Serif", Georgia, serif;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -34,7 +35,7 @@ body {
   overflow-x: clip;
 }
 ::selection {
-  background: #ccdbff;
+  background: #c9e1ed;
   color: var(--ink);
 }
 button,
@@ -120,7 +121,7 @@ a:hover .lucide-arrow-up-right {
   position: sticky;
   top: 0;
   z-index: 10;
-  background: rgba(252, 251, 248, 0.89);
+  background: rgb(250 249 245 / 89%);
   -webkit-backdrop-filter: saturate(1.25) blur(16px);
   backdrop-filter: saturate(1.25) blur(16px);
 }
@@ -714,7 +715,7 @@ dialog::backdrop {
 }
 
 .resume-footer span {
-  color: #90b6ff;
+  color: #a6cbe2;
 }
 
 .resume-footer p {

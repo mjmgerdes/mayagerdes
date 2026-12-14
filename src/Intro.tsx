@@ -1,5 +1,12 @@
 import { useRef, useState } from "react";
-import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
+import {
+  AnimatePresence,
+  motion,
+  useReducedMotion,
+  useScroll,
+  useTransform,
+  type MotionStyle,
+} from "framer-motion";
 import { Mail, MapPin } from "lucide-react";
 import { EASE, SocialLinks } from "./Common";
 import { personalArchive, projectLinks, links } from "./content";
@@ -42,9 +49,8 @@ function PhotoStack({ preview, reset }: { preview: Print | null; reset: () => vo
   const dragged = useRef(false);
   const [direction, setDirection] = useState(1);
   const reduce = useReducedMotion();
-  const stack = useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll({ target: stack, offset: ["start start", "end start"] });
-  const y = useTransform(scrollYProgress, [0, 1], [0, -34]);
+  const { scrollY } = useScroll();
+  const drift = useTransform(scrollY, [0, 540], [0, 1]);
   const deal = () => {
     if (preview) reset();
     else setFront((i) => (i + 1) % photos.length);
@@ -53,8 +59,8 @@ function PhotoStack({ preview, reset }: { preview: Print | null; reset: () => vo
   const side = preview === "Ann Arbor" || preview === "cortex" ? -1 : 1;
 
   return (
-    <motion.div ref={stack} className="photo-stack" style={{ y: reduce ? 0 : y }}>
-      <PortraitLines />
+    <motion.div className="photo-stack" style={{ "--drift": reduce ? 0 : drift } as MotionStyle}>
+      <PortraitLines progress={drift} />
       <button
         className="prints"
         type="button"
@@ -78,6 +84,7 @@ function PhotoStack({ preview, reset }: { preview: Print | null; reset: () => vo
             return (
               <motion.span
                 className="print"
+                data-layer={depth}
                 key={index}
                 style={{ zIndex: 3 - depth }}
                 initial={reduce ? false : { y: 18, rotate: 0, opacity: 0, scale: 0.9 }}
