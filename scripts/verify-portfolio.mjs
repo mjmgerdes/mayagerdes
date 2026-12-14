@@ -194,7 +194,14 @@ async function checkProjects(page, all) {
 
 async function checkArtwork(page, width) {
   const art = page.locator(".cortex canvas");
-  await art.evaluate((el) => el.scrollIntoView({ behavior: "instant", block: "center" }));
+  const plate = page.locator(".thesis");
+  const paper = plate.locator(".plate-paper");
+  await plate.evaluate((el) =>
+    scrollBy({ top: el.getBoundingClientRect().top - innerHeight * 0.85, behavior: "instant" }),
+  );
+  await page.waitForTimeout(520);
+  const inset = await paper.evaluate((el) => getComputedStyle(el).clipPath);
+  await plate.evaluate((el) => el.scrollIntoView({ behavior: "instant" }));
   const rotation = page.getByRole("slider", { name: "Rotate cerebral cortex" });
   await rotation.waitFor();
   await page.waitForTimeout(700);
@@ -213,7 +220,7 @@ async function checkArtwork(page, width) {
         edge = 0,
         sum = 0;
       for (let i = 0; i < rgba.length; i += 4) {
-        if (rgba[i + 2] - rgba[i] < 42) continue;
+        if (rgba[i] < 90 || rgba[i + 2] < 180) continue;
         ink++;
         sum += i;
         const x = (i / 4) % 110;
@@ -225,6 +232,11 @@ async function checkArtwork(page, width) {
   };
   const before = await sample();
   assert.ok(before.ink > 1500 && before.edge === 0, JSON.stringify(before));
+  assert.notEqual(await paper.evaluate((el) => getComputedStyle(el).clipPath), inset);
+  const startAngle = await rotation.inputValue();
+  await page.evaluate(() => scrollBy({ top: 110, behavior: "instant" }));
+  await page.waitForTimeout(520);
+  assert.notEqual(startAngle, await rotation.inputValue(), "The model should follow the scroll");
   await rotation.press("End");
   await page.waitForTimeout(750);
   assert.equal(await rotation.inputValue(), "180");
@@ -239,6 +251,10 @@ async function checkArtwork(page, width) {
   await page.mouse.move(box.x + box.width * 0.24, box.y + box.height / 2, { steps: 6 });
   await page.mouse.up();
   assert.ok(Number(await rotation.inputValue()) < 60);
+  const chosenAngle = await rotation.inputValue();
+  await page.evaluate(() => scrollBy({ top: -110, behavior: "instant" }));
+  await page.waitForTimeout(420);
+  assert.equal(await rotation.inputValue(), chosenAngle, "Manual rotation takes priority");
 }
 
 async function checkCities(page, mobile) {
@@ -261,6 +277,12 @@ async function checkCities(page, mobile) {
 }
 
 async function checkStack(page) {
+  for (const [index, preview] of ["praxigen", "cortex", "michigan"].entries()) {
+    await page.locator(".intro-line a").nth(index).hover();
+    await page.locator(`.print[data-preview="${preview}"] img`).evaluate((el) => el.decode());
+  }
+  await page.mouse.move(1, 1);
+  await page.waitForFunction(() => !document.querySelector(".city-print"));
   const stack = button(page, "Show next photo");
   const src = () => page.locator('.print[aria-hidden="false"] img').getAttribute("src");
   assert.match(await src(), /maya-gerdes-headshot/);
@@ -279,7 +301,37 @@ async function checkStack(page) {
 async function checkPersonal(page, width) {
   const row = page.locator(".personal-strip");
   const next = button(page, "Next collection item");
+  const slider = page.getByRole("slider", { name: "Gallery position" });
+  const settled = (position) =>
+    page.waitForFunction((position) => {
+      const strip = document.querySelector(".personal-strip");
+      const percent = Number(document.querySelector(".contact-sheet input").value);
+      if (strip.classList.contains("scrubbing")) return false;
+      if (position === "middle") return percent > 0 && percent < 100;
+      return position === "end"
+        ? percent === 100 && strip.scrollLeft + strip.clientWidth === strip.scrollWidth
+        : percent === 0 && strip.scrollLeft === 0;
+    }, position);
   assert.equal(await row.locator("figure").count(), 8);
+  if (width === 1440) {
+    const { x, y, width } = await row.locator(".photo-button").nth(1).boundingBox();
+    await page.mouse.move(x + width / 2, y + 100);
+    await page.mouse.down();
+    await page.mouse.move(x - width / 2, y + 100, { steps: 12 });
+    await page.mouse.up();
+    await settled("middle");
+    assert.equal(await page.getByRole("dialog").count(), 0, "Dragging shouldn't open the photo");
+  }
+  if (width === 390) {
+    const box = await slider.boundingBox();
+    await slider.tap({ position: { x: box.width - 1, y: box.height / 2 } });
+  } else {
+    await slider.press("End");
+  }
+  await settled("end");
+  await page.locator(".personal-controls .pager button:last-child:disabled").waitFor();
+  await slider.press("Home");
+  await settled("start");
   await next.click();
   await page.waitForFunction(() => document.querySelector(".personal-strip").scrollLeft > 10);
   const drawing = row.locator(".personal-image-flip");
@@ -336,6 +388,15 @@ try {
     if (width === 1440 && height === 900) await checkStack(page);
     await visitSection(page, "work");
     await page.waitForFunction(() => document.querySelector(".project").style.opacity === "1");
+    if (width === 390) {
+      await page.waitForFunction(() => {
+        const screens = document.querySelectorAll(".featured .interface");
+        return (
+          getComputedStyle(screens[0]).opacity === "1" &&
+          getComputedStyle(screens[1]).opacity === "0"
+        );
+      });
+    }
     await capture(page, `work-${width}-${height}`);
     await button(page, "List view").click();
     await page.locator(".projects.list").waitFor();
@@ -373,6 +434,14 @@ try {
   }
 
   const reduced = await open(1280, 800, "/", "reduce");
+  assert.equal(
+    await reduced.locator(".plate-paper").evaluate((el) => getComputedStyle(el).clipPath),
+    "none",
+  );
+  assert.equal(
+    await reduced.locator(".intro h1 em").evaluate((el) => getComputedStyle(el).transform),
+    "none",
+  );
   await reduced.locator(".site-nav .brand").hover();
   assert.equal(
     await reduced

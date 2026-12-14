@@ -34,6 +34,10 @@
   font-size: 128px;
   line-height: 1.03;
   margin: 14px 0 20px;
+  clip-path: inset(-0.12em -0.12em -0.1em -0.06em);
+}
+.intro h1 > * {
+  display: inline-block;
 }
 .intro-line {
   max-width: 505px;
@@ -137,6 +141,16 @@
 .city-print {
   z-index: 4;
   pointer-events: none;
+}
+.print[data-preview="cortex"] img {
+  object-fit: contain;
+  background: var(--blue);
+  padding: 4%;
+}
+.print[data-preview="praxigen"] img {
+  object-fit: contain;
+  background: url("/projects/praxigen-glass.webp") center / cover;
+  padding: 6%;
 }
 .prints:hover .print {
   box-shadow:
@@ -555,6 +569,17 @@
     transform: none;
   }
 }
+@media (hover: none) and (prefers-reduced-motion: no-preference) {
+  .grid .featured :is(.interface, .cover-art, .project-mark) {
+    transition: none;
+    transform: none;
+  }
+  .grid .featured .interface {
+    top: 15%;
+    height: 70%;
+    width: 78%;
+  }
+}
 .project h3 {
   font-size: 21px;
   line-height: 1.35;
@@ -718,19 +743,35 @@
 
 /* The note and experience ledger */
 .thesis {
-  scroll-margin-top: max(var(--nav), (100svh - 660px) / 2);
+  position: relative;
+  isolation: isolate;
+  margin-top: 96px;
+  scroll-margin-top: var(--nav);
+  color: var(--paper);
+}
+.plate-paper {
+  position: absolute;
+  inset: 0;
+  background: var(--blue);
+  z-index: -1;
+}
+.thesis-layout {
   display: grid;
-  grid-template-columns: 1.1fr 1fr;
+  grid-template-columns: 1fr 1.08fr;
   align-items: center;
-  gap: 5%;
-  padding: 104px 0 90px;
+  gap: 3%;
+  padding-block: 76px;
+  min-height: min(820px, 100svh - var(--nav));
 }
 .thesis blockquote {
   font: 400 60px/1.08 var(--display);
   text-wrap: pretty;
 }
+.thesis em {
+  color: #c3e2ff;
+}
 .thesis p {
-  color: var(--muted);
+  color: #e0ebff;
   margin-top: 24px;
   font-size: 17px;
   max-width: 420px;
@@ -763,38 +804,39 @@
 .cortex figcaption {
   height: 44px;
   justify-content: space-between;
-  color: var(--muted);
+  color: #d4e7ff;
   margin-top: 8px;
   margin-inline: 6%;
   font-size: 13px;
 }
+.cortex a:hover,
 .cortex-dial {
-  color: var(--blue);
+  color: white;
+}
+.cortex :focus-visible {
+  outline-color: white;
 }
 .cortex-dial input {
   width: 108px;
   height: 40px;
   cursor: ew-resize;
   appearance: none;
-  background: repeating-linear-gradient(to right, #a9a9a0 0 1px, transparent 1px 5px) center / 100%
-    8px no-repeat;
+  background: repeating-linear-gradient(to right, #c3e2ff99 0 1px, transparent 1px 5px) center /
+    100% 8px no-repeat;
 }
 .cortex-dial input::-webkit-slider-thumb {
   appearance: none;
   height: 19px;
   width: 3px;
   border-radius: 2px;
-  background: var(--blue);
-  box-shadow: 0 0 0 2px var(--paper);
+  background: white;
+  box-shadow: 0 0 0 2px var(--blue);
 }
 .cortex-dial input::-moz-range-thumb {
   height: 19px;
   width: 3px;
   border: 0;
-  background: var(--blue);
-}
-#experience {
-  margin-top: 0;
+  background: white;
 }
 .experience-controls button {
   position: relative;
@@ -958,6 +1000,66 @@
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
   overscroll-behavior-x: contain;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.personal-strip.scrubbing {
+  scroll-snap-type: none;
+}
+.personal-strip:active,
+.personal-strip:active button {
+  cursor: grabbing;
+}
+.contact-sheet {
+  --window: 25%;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin: 26px auto 0;
+  width: min(100%, 278px);
+  height: 48px;
+}
+.contact-sheet img {
+  width: 0;
+  min-width: 0;
+  height: 32px;
+  object-fit: cover;
+  border-radius: 2px;
+}
+.contact-sheet input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  appearance: none;
+  background: transparent;
+  border: 0;
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+.contact-sheet input::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--window);
+  height: 34px;
+  border-radius: 2px;
+  box-shadow:
+    0 0 0 2px var(--paper),
+    0 0 0 4px var(--blue);
+}
+.contact-sheet input::-moz-range-thumb {
+  width: var(--window);
+  height: 34px;
+  background: transparent;
+  border: 0;
+  border-radius: 2px;
+  box-shadow:
+    0 0 0 2px var(--paper),
+    0 0 0 4px var(--blue);
+}
+.personal + .site-footer {
+  margin-top: 56px;
 }
 .personal-strip .personal-photo {
   flex: none;
@@ -1272,7 +1374,11 @@
     grid-template-columns: 36% 1fr;
   }
   .thesis {
-    padding-block: 86px;
+    margin-top: 76px;
+  }
+  .thesis-layout {
+    padding-block: 62px;
+    min-height: min(630px, 100svh - var(--nav));
   }
   .thesis blockquote {
     font-size: 48px;
@@ -1354,9 +1460,12 @@
     font-size: 14px;
   }
   .thesis {
+    margin-top: 64px;
+  }
+  .thesis-layout {
     grid-template-columns: 1fr;
-    scroll-margin-top: 26px;
-    padding-block: 68px;
+    padding-block: 52px 32px;
+    min-height: 0;
     gap: 20px;
   }
   .cortex {
@@ -1572,6 +1681,24 @@
   }
   .archive-head h1 {
     font-size: 56px;
+  }
+}
+@media (max-width: 370px), (max-width: 760px) and (max-height: 730px) {
+  .thesis blockquote {
+    font-size: 34px;
+  }
+  .thesis-layout {
+    padding-block: 36px 24px;
+    gap: 10px;
+  }
+  .cortex {
+    max-width: 312px;
+  }
+  .cortex figcaption {
+    margin-inline: 2%;
+  }
+  .cortex-dial input {
+    width: 92px;
   }
 }
 @media (max-width: 370px) {

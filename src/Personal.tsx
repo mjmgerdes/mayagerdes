@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useRef, useState, type RefObject } from "react";
 import { ArrowUpRight, RefreshCw, Play } from "lucide-react";
 import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
+import { usePhotoStrip } from "./usePhotoStrip";
 import { BackLink, EASE, Footer, Heading, Pager, SiteNav, Viewer } from "./Common";
 import {
   personalArchive,
@@ -229,33 +230,7 @@ function PersonalPhotos({
 }
 
 export function PersonalSection() {
-  const strip = useRef<HTMLDivElement>(null);
-  const reduce = useReducedMotion();
-  const [atStart, setAtStart] = useState(true);
-  const [atEnd, setAtEnd] = useState(false);
-  useEffect(() => {
-    const row = strip.current!;
-    const measure = () => {
-      setAtStart(row.scrollLeft <= 1);
-      setAtEnd(row.scrollLeft + row.clientWidth >= row.scrollWidth - 1);
-    };
-    const observer = new ResizeObserver(measure);
-    observer.observe(row);
-    row.addEventListener("scroll", measure);
-    return () => {
-      observer.disconnect();
-      row.removeEventListener("scroll", measure);
-    };
-  }, []);
-  const step = (delta: number) => {
-    const row = strip.current!;
-    const first = row.children[0].getBoundingClientRect().left;
-    const stops = Array.from(row.children, (child) => child.getBoundingClientRect().left - first);
-    if (delta < 0) stops.reverse();
-    const target = stops.find((x) => (x - row.scrollLeft) * delta > 2);
-    if (target !== undefined)
-      row.scrollTo({ left: target, behavior: reduce ? "instant" : "smooth" });
-  };
+  const { strip, slider, atStart, atEnd, step } = usePhotoStrip();
   return (
     <section className="wrap section personal" id="personal">
       <div className="section-row">
@@ -268,6 +243,31 @@ export function PersonalSection() {
         </div>
       </div>
       <PersonalPhotos strip={strip} />
+      <div className="contact-sheet">
+        {personalMedia.map((item) => (
+          <img key={item.title} src={item.image ?? item.poster} loading="lazy" alt="" />
+        ))}
+        <input
+          ref={slider}
+          type="range"
+          aria-label="Gallery position"
+          min="0"
+          max="100"
+          step="any"
+          defaultValue="0"
+          onKeyDown={(event) => {
+            if (
+              event.key === "ArrowLeft" ||
+              event.key === "ArrowRight" ||
+              event.key === "ArrowUp" ||
+              event.key === "ArrowDown"
+            ) {
+              event.preventDefault();
+              step(event.key === "ArrowRight" || event.key === "ArrowUp" ? 1 : -1);
+            }
+          }}
+        />
+      </div>
     </section>
   );
 }

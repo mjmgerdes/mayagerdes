@@ -1,8 +1,62 @@
 import { useEffect, useRef, useState } from "react";
-import { useInView, useMotionValue, useReducedMotion, useScroll, useSpring } from "framer-motion";
+import { useInView, useMotionValue, useReducedMotion, useSpring } from "framer-motion";
 import { ArrowUpRight, Rotate3D } from "lucide-react";
+import { gsap, ScrollTrigger, useGSAP } from "./motion";
 
-export function Cortex() {
+export function Neuroscience() {
+  const section = useRef<HTMLElement>(null);
+  useGSAP(
+    () => {
+      gsap.matchMedia().add("(prefers-reduced-motion: no-preference)", () => {
+        const plate = section.current!;
+        const work = document.getElementById("work")!;
+        const inset = () => Math.max(0, work.getBoundingClientRect().left - 16);
+        gsap
+          .timeline({
+            defaults: { ease: "none" },
+            scrollTrigger: {
+              trigger: plate,
+              start: "top bottom",
+              end: "top 45%",
+              scrub: 0.28,
+              invalidateOnRefresh: true,
+            },
+          })
+          .fromTo(
+            ".plate-paper",
+            { clipPath: () => `inset(0px ${inset()}px round 8px)` },
+            { clipPath: "inset(0px 0px round 0px)", duration: 1 },
+            0,
+          )
+          .from(".thesis-copy", { y: 40, duration: 1 }, 0)
+          .from(".cortex", { scale: 0.88, duration: 1 }, 0);
+
+        // The work index can change height without a window resize (grid/list).
+        const observer = new ResizeObserver(() => ScrollTrigger.refresh());
+        observer.observe(work);
+        return () => observer.disconnect();
+      });
+    },
+    { scope: section },
+  );
+
+  return (
+    <aside ref={section} id="neuroscience" className="thesis" aria-label="Neuroscience and design">
+      <div className="plate-paper" aria-hidden="true" />
+      <div className="wrap thesis-layout">
+        <div className="thesis-copy">
+          <blockquote>
+            I am drawn to the point where a complex system becomes an <em>ordinary human task.</em>
+          </blockquote>
+          <p>That is where design, judgment, and the quality of the next action matter most.</p>
+        </div>
+        <Cortex />
+      </div>
+    </aside>
+  );
+}
+
+function Cortex() {
   const figure = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const dial = useRef<HTMLInputElement>(null);
@@ -11,20 +65,27 @@ export function Cortex() {
   const ready = status === "interactive";
   const reduce = useReducedMotion();
   const nearby = useInView(figure, { margin: "600px 0px", once: true });
-  const { scrollYProgress } = useScroll({ target: figure, offset: ["start end", "end start"] });
   const angle = useMotionValue(-10);
   const smooth = useSpring(angle, { stiffness: 160, damping: 26 });
   const rotation = reduce ? angle : smooth;
   const manual = useRef(false);
 
-  useEffect(() => {
-    if (manual.current) return;
-    const follow = (t: number) => {
-      if (!manual.current) angle.set(reduce ? -10 : (t - 0.5) * 142 - 10);
-    };
-    follow(scrollYProgress.get());
-    return scrollYProgress.on("change", follow);
-  }, [angle, reduce, scrollYProgress]);
+  useGSAP(
+    () => {
+      if (reduce || manual.current) return;
+      const follow = (trigger: ScrollTrigger) => {
+        if (!manual.current) angle.set((trigger.progress - 0.5) * 142 - 10);
+      };
+      ScrollTrigger.create({
+        trigger: figure.current,
+        start: "top bottom",
+        end: "bottom top",
+        onUpdate: follow,
+        onRefresh: follow,
+      });
+    },
+    { dependencies: [reduce], revertOnUpdate: true },
+  );
 
   useEffect(() => {
     if (!nearby) return;
@@ -44,7 +105,9 @@ export function Cortex() {
       if (!model) return setStatus("still");
       const draw = () => {
         const yaw = rotation.get();
-        model.draw((yaw * Math.PI) / 180, 0.26);
+        // The print is complete before it reaches the center of the viewport.
+        const progress = manual.current || reduce ? 1 : gsap.utils.clamp(0, 1, (yaw + 66) / 32);
+        model.draw((yaw * Math.PI) / 180, 0.26, progress);
         if (dial.current && !manual.current) {
           dial.current.value = String(Math.round(yaw));
         }
@@ -72,7 +135,7 @@ export function Cortex() {
       controller.abort();
       dispose?.();
     };
-  }, [nearby, rotation]);
+  }, [nearby, rotation, reduce]);
 
   const turn = (value: number) => {
     manual.current = true;

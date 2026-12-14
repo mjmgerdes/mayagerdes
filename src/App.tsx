@@ -15,7 +15,7 @@ import {
 } from "./content";
 import { BackLink, EASE, Footer, Heading, Reveal, SiteNav } from "./Common";
 import { Intro } from "./Intro";
-import { Cortex } from "./Cortex";
+import { Neuroscience } from "./Cortex";
 import { Work } from "./Work";
 import { AboutPhotos, PersonalPage, PersonalSection } from "./Personal";
 
@@ -178,15 +178,7 @@ function PortfolioHome() {
       <SiteNav />
       <Intro />
       <Work />
-      <aside id="neuroscience" className="wrap thesis" aria-label="Neuroscience and design">
-        <Reveal className="thesis-copy">
-          <blockquote>
-            I am drawn to the point where a complex system becomes an <em>ordinary human task.</em>
-          </blockquote>
-          <p>That is where design, judgment, and the quality of the next action matter most.</p>
-        </Reveal>
-        <Cortex />
-      </aside>
+      <Neuroscience />
       <ExperienceLedger />
       <About />
       <PersonalSection />

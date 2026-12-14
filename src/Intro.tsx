@@ -3,6 +3,7 @@ import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } fr
 import { Mail, MapPin } from "lucide-react";
 import { EASE, SocialLinks } from "./Common";
 import { personalArchive, projectLinks, links } from "./content";
+import { gsap, useGSAP } from "./motion";
 import { PortraitLines } from "./PortraitLines";
 
 const photos = [
@@ -17,13 +18,25 @@ const photos = [
   personalArchive.michiganGame,
 ];
 
-const locations = {
+const prints = {
   "Ann Arbor": personalArchive.michiganStadium,
   "New York": personalArchive.yankeesGame,
+  michigan: personalArchive.michiganGame,
+  cortex: {
+    image: "/cortex.webp",
+    imageAlt: "A line study of the cerebral cortex.",
+    position: "center",
+  },
+  praxigen: {
+    image: "/praxigen/workspace.webp",
+    imageAlt: "The case queue in Praxigen.",
+    position: "center",
+  },
 };
-type City = keyof typeof locations;
+type Print = keyof typeof prints;
+type City = "Ann Arbor" | "New York";
 
-function PhotoStack({ city, reset }: { city: City | null; reset: () => void }) {
+function PhotoStack({ preview, reset }: { preview: Print | null; reset: () => void }) {
   const [front, setFront] = useState(0);
   const [hovered, setHovered] = useState(false);
   const dragged = useRef(false);
@@ -33,11 +46,11 @@ function PhotoStack({ city, reset }: { city: City | null; reset: () => void }) {
   const { scrollYProgress } = useScroll({ target: stack, offset: ["start start", "end start"] });
   const y = useTransform(scrollYProgress, [0, 1], [0, -34]);
   const deal = () => {
-    if (city) reset();
+    if (preview) reset();
     else setFront((i) => (i + 1) % photos.length);
   };
-  const place = city && locations[city];
-  const side = city === "Ann Arbor" ? -1 : 1;
+  const insert = preview && prints[preview];
+  const side = preview === "Ann Arbor" || preview === "cortex" ? -1 : 1;
 
   return (
     <motion.div ref={stack} className="photo-stack" style={{ y: reduce ? 0 : y }}>
@@ -45,7 +58,7 @@ function PhotoStack({ city, reset }: { city: City | null; reset: () => void }) {
       <button
         className="prints"
         type="button"
-        aria-label={city ? "Return to photo stack" : "Show next photo"}
+        aria-label={preview ? "Return to photo stack" : "Show next photo"}
         onPointerEnter={(e) => setHovered(e.pointerType === "mouse")}
         onPointerLeave={() => setHovered(false)}
         onPointerDown={() => {
@@ -56,7 +69,7 @@ function PhotoStack({ city, reset }: { city: City | null; reset: () => void }) {
           setDirection(1);
           deal();
         }}
-        title={city ? "Return to photo stack" : "Next photo"}
+        title={preview ? "Return to photo stack" : "Next photo"}
       >
         <AnimatePresence custom={direction}>
           {[2, 1, 0].map((depth) => {
@@ -106,7 +119,7 @@ function PhotoStack({ city, reset }: { city: City | null; reset: () => void }) {
                     deal();
                   }
                 }}
-                aria-hidden={!!city || depth !== 0}
+                aria-hidden={!!preview || depth !== 0}
               >
                 <img
                   draggable={false}
@@ -119,10 +132,11 @@ function PhotoStack({ city, reset }: { city: City | null; reset: () => void }) {
           })}
         </AnimatePresence>
         <AnimatePresence initial={false}>
-          {place && (
+          {insert && (
             <motion.span
-              key={city}
+              key={preview}
               className="print city-print"
+              data-preview={preview}
               initial={reduce ? false : { opacity: 0, x: side * 36, y: 14, rotate: side * 11 }}
               animate={{ opacity: 1, x: 0, y: 0, rotate: side * 3 }}
               exit={{ opacity: 0, y: reduce ? 0 : 9, transition: { duration: reduce ? 0 : 0.18 } }}
@@ -134,90 +148,123 @@ function PhotoStack({ city, reset }: { city: City | null; reset: () => void }) {
             >
               <img
                 draggable={false}
-                src={place.image}
-                alt={place.imageAlt}
-                style={{ objectPosition: place.position }}
+                src={insert.image}
+                alt={insert.imageAlt}
+                style={{ objectPosition: insert.position }}
               />
             </motion.span>
           )}
         </AnimatePresence>
       </button>
       <span className="sr-only" aria-live="polite">
-        {place?.imageAlt ?? photos[front].imageAlt}
+        {insert?.imageAlt ?? photos[front].imageAlt}
       </span>
     </motion.div>
   );
 }
 
 export function Intro() {
-  const reduce = useReducedMotion();
+  const copy = useRef<HTMLDivElement>(null);
+  useGSAP(
+    () => {
+      gsap.matchMedia().add("(prefers-reduced-motion: no-preference)", () => {
+        gsap
+          .timeline({ defaults: { ease: "power3.out" } })
+          .from(".location", { y: 8, opacity: 0, duration: 0.45 })
+          .from(
+            "h1 > *",
+            {
+              yPercent: 120,
+              rotation: 5,
+              transformOrigin: "left bottom",
+              duration: 0.83,
+              stagger: 0.095,
+              clearProps: "transform,transformOrigin",
+            },
+            0.04,
+          )
+          .from(
+            ".intro-line, .intro-actions",
+            { y: 15, opacity: 0, duration: 0.65, stagger: 0.08 },
+            0.24,
+          );
+      });
+    },
+    { scope: copy },
+  );
   const [pinned, setPinned] = useState<City | null>(null);
-  const [peek, setPeek] = useState<City | null>(null);
-  const city = peek ?? pinned;
+  const [peek, setPeek] = useState<Print | null>(null);
   const reset = () => {
     setPinned(null);
     setPeek(null);
   };
+  const preview = (name: Print) => ({
+    onPointerEnter: (e: React.PointerEvent) => {
+      if (e.pointerType === "mouse") setPeek(name);
+    },
+    onPointerLeave: () => setPeek(null),
+    onFocus: (e: React.FocusEvent) => {
+      if (e.currentTarget.matches(":focus-visible")) setPeek(name);
+    },
+    onBlur: () => setPeek(null),
+    onKeyDown: (e: React.KeyboardEvent) => {
+      if (e.key === "Escape") reset();
+    },
+  });
   const cityButton = (name: City) => (
     <button
       type="button"
       aria-pressed={pinned === name}
-      data-current={city === name}
-      onPointerEnter={(e) => {
-        if (e.pointerType === "mouse") setPeek(name);
-      }}
-      onPointerLeave={() => setPeek(null)}
+      data-current={(peek ?? pinned) === name}
+      {...preview(name)}
       onClick={() => {
         setPinned(pinned === name ? null : name);
         setPeek(null);
-      }}
-      onKeyDown={(e) => {
-        if (e.key === "Escape") reset();
       }}
     >
       {name}
     </button>
   );
-  const entry = {
-    hidden: { opacity: 0, y: 14 },
-    visible: { opacity: 1, y: 0, transition: { duration: 0.65, ease: EASE } },
-  };
   return (
     <header className="portrait-stage">
       <div className="intro wrap">
-        <motion.div
-          className="intro-copy"
-          initial={reduce ? false : "hidden"}
-          animate="visible"
-          transition={{ staggerChildren: 0.075 }}
-        >
-          <motion.div className="location" variants={entry}>
+        <div ref={copy} className="intro-copy">
+          <div className="location">
             <MapPin size={16} strokeWidth={1.8} />
             {cityButton("Ann Arbor")} / {cityButton("New York")}
-          </motion.div>
-          <motion.h1 variants={entry}>
-            Maya <em>Gerdes</em>
-          </motion.h1>
-          <motion.p className="intro-line" variants={entry}>
+          </div>
+          <h1>
+            <span>Maya</span> <em>Gerdes</em>
+          </h1>
+          <p className="intro-line">
             I founded{" "}
-            <a href={projectLinks.praxigen} target="_blank" rel="noreferrer">
+            <a
+              href={projectLinks.praxigen}
+              target="_blank"
+              rel="noreferrer"
+              {...preview("praxigen")}
+            >
               <img src="/logos/praxigen.png" alt="" />
               Praxigen
             </a>{" "}
             to help doctors get insurance approval for treatment. I study{" "}
-            <a className="cortex-link" href="#neuroscience">
+            <a className="cortex-link" href="#neuroscience" {...preview("cortex")}>
               neuroscience
             </a>{" "}
-            at the <a href="#about">University of Michigan</a>.
-          </motion.p>
-          <motion.div className="intro-actions" variants={entry}>
+            at the{" "}
+            <a href="#about" {...preview("michigan")}>
+              University of Michigan
+            </a>
+            .
+          </p>
+          <div className="intro-actions">
             <a className="email" href={links.email}>
               <Mail size={18} /> mjgerdes@umich.edu
             </a>
             <SocialLinks />
-          </motion.div>
-        </motion.div>
-        <PhotoStack city={city} reset={reset} />
+          </div>
+        </div>
+        <PhotoStack preview={peek ?? pinned} reset={reset} />
       </div>
     </header>
   );

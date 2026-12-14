@@ -4,6 +4,7 @@ import { FaGithub } from "react-icons/fa6";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { EASE, Heading, Pager, Reveal, Viewer } from "./Common";
 import { projects, type Project } from "./content";
+import { gsap, useGSAP } from "./motion";
 
 function screensFor(project: Project) {
   return [
@@ -264,6 +265,34 @@ export function Work() {
   const [list, setList] = useState(false);
   const [selected, setSelected] = useState<Selection | null>(null);
   const [current, setCurrent] = useState(projects[2]);
+  useGSAP(
+    () => {
+      if (list) return;
+      const touch = gsap.matchMedia();
+      touch.add("(hover: none) and (prefers-reduced-motion: no-preference)", () => {
+        for (const cover of views.current!.querySelectorAll(".featured")) {
+          gsap
+            .timeline({
+              defaults: { ease: "power3.out" },
+              scrollTrigger: {
+                trigger: cover,
+                start: "center 44%",
+                toggleActions: "play none none reverse",
+              },
+            })
+            .to(cover.querySelector(".cover-art"), { scale: 1.08, duration: 0.78 }, 0)
+            .to(cover.querySelector(".project-mark"), { opacity: 0, y: -16, duration: 0.32 }, 0)
+            .fromTo(
+              cover.querySelector(".interface"),
+              { yPercent: 12, opacity: 0 },
+              { yPercent: 0, opacity: 1, duration: 0.58 },
+              0.13,
+            );
+        }
+      });
+    },
+    { scope: views, dependencies: [list], revertOnUpdate: true },
+  );
   const switchView = (next: boolean) => {
     if (next === list) return;
     setList(next);
