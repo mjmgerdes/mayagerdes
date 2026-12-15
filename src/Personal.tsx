@@ -1,4 +1,11 @@
-import { useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { ArrowUpRight, RefreshCw, Play } from "lucide-react";
 import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { usePhotoStrip } from "./usePhotoStrip";
@@ -10,6 +17,52 @@ import {
   type PersonalMediaItem,
 } from "./content";
 
+function Drawing({ item, priority }: { item: PersonalMediaItem; priority: boolean }) {
+  const [showPhoto, setShowPhoto] = useState(false);
+  const action = showPhoto ? "Show drawing" : "Show original photo";
+
+  // A browser history restore can reuse the previous React state.
+  useEffect(() => {
+    if (!showPhoto) return;
+    const reset = (event: PageTransitionEvent) => {
+      if (event.persisted) setShowPhoto(false);
+    };
+    window.addEventListener("pageshow", reset);
+    return () => window.removeEventListener("pageshow", reset);
+  }, [showPhoto]);
+
+  return (
+    <button
+      type="button"
+      className={`personal-image-flip${item.flipAlignment ? ` align-${item.flipAlignment}` : ""}`}
+      onClick={() => setShowPhoto((shown) => !shown)}
+      aria-label={`${action} for ${item.title}`}
+      aria-pressed={showPhoto}
+      title={action}
+    >
+      <span className="personal-image-flip-face personal-image-flip-front" aria-hidden={showPhoto}>
+        <img
+          src={item.image}
+          alt={item.imageAlt ?? ""}
+          loading={priority ? "eager" : "lazy"}
+          decoding="async"
+        />
+      </span>
+      <span className="personal-image-flip-face personal-image-flip-back" aria-hidden={!showPhoto}>
+        <img
+          src={item.secondaryImage}
+          alt={item.secondaryImageAlt ?? ""}
+          loading="lazy"
+          decoding="async"
+        />
+      </span>
+      <span className="personal-flip-hint" aria-hidden="true">
+        <RefreshCw size={15} />
+      </span>
+    </button>
+  );
+}
+
 function PersonalMediaVisual({
   item,
   priority = false,
@@ -19,8 +72,6 @@ function PersonalMediaVisual({
   priority?: boolean;
   play?: boolean;
 }) {
-  const [isFlipped, setIsFlipped] = useState(false);
-
   if (item.video) {
     return (
       <video
@@ -39,52 +90,7 @@ function PersonalMediaVisual({
   }
 
   if (item.secondaryImage) {
-    return (
-      <button
-        type="button"
-        className={`personal-image-flip${
-          item.flipAlignment ? ` align-${item.flipAlignment}` : ""
-        }${isFlipped ? " is-flipped" : ""}`}
-        onClick={() => setIsFlipped((flipped) => !flipped)}
-        aria-label={
-          isFlipped ? `Show drawing for ${item.title}` : `Show original photo for ${item.title}`
-        }
-        aria-pressed={isFlipped}
-      >
-        <span className="personal-image-flip-inner">
-          <span
-            className="personal-image-flip-face personal-image-flip-front"
-            aria-hidden={isFlipped}
-          >
-            <img
-              src={item.image}
-              alt={item.imageAlt ?? ""}
-              loading={priority ? "eager" : "lazy"}
-              decoding="async"
-            />
-            <span className="personal-flip-hint">
-              <RefreshCw size={13} aria-hidden="true" />
-              Original photo
-            </span>
-          </span>
-          <span
-            className="personal-image-flip-face personal-image-flip-back"
-            aria-hidden={!isFlipped}
-          >
-            <img
-              src={item.secondaryImage}
-              alt={item.secondaryImageAlt ?? ""}
-              loading="lazy"
-              decoding="async"
-            />
-            <span className="personal-flip-hint">
-              <RefreshCw size={13} aria-hidden="true" />
-              Back to drawing
-            </span>
-          </span>
-        </span>
-      </button>
-    );
+    return <Drawing item={item} priority={priority} />;
   }
 
   return (
@@ -146,12 +152,11 @@ function PhotoViewer({
         >
           <PersonalMediaVisual item={item} priority play={index === start} />
         </motion.div>
-        <div className="photo-description" aria-live="polite" aria-atomic="true">
-          <span className="photo-count">
-            {String(index + 1).padStart(2, "0")} / {String(items.length).padStart(2, "0")}
+        <div className="photo-count" aria-live="polite" aria-atomic="true">
+          {String(index + 1).padStart(2, "0")} / {String(items.length).padStart(2, "0")}
+          <span className="sr-only">
+            {item.title}. {item.body}
           </span>
-          <h3>{item.title}</h3>
-          {item.body && <p>{item.body}</p>}
         </div>
         <Pager label="photo" onStep={step} />
       </div>
@@ -221,18 +226,14 @@ export function AboutStory({ children }: { children: ReactNode }) {
         ))}
       </div>
       <Reveal className="about-copy">
-        <h3>
-          I wonder what it’s like to look up at the <em>moon</em> after you’ve walked on it.
-        </h3>
         <p>
-          I study neuroscience at Michigan. I’m curious about the limits of human consciousness and
-          whether an experience as strange as seeing Earth from orbit can stretch them. That’s the
-          part of {reference(1, "space exploration")} I think about most.
+          I study neuroscience and business at Michigan. I’ve worked in a{" "}
+          {reference(2, "human genetics lab")} at Michigan Medicine. These days I’m building
+          Praxigen and spending some of my weekends at {reference(0, "hackathons")}.
         </p>
         <p>
-          I’ve worked in a {reference(2, "human genetics lab")} at Michigan Medicine. These days I
-          study business alongside neuroscience, build Praxigen, and spend some of my weekends at{" "}
-          {reference(0, "hackathons")}.
+          I’m fascinated by how neuroscience and {reference(1, "space exploration")} can expand
+          the scope of human consciousness and help us understand the mind and the human experience.
         </p>
         {children}
       </Reveal>
@@ -294,7 +295,6 @@ function PersonalPhotos({
                 </button>
               )}
             </div>
-            {!archive && <figcaption>{item.title}</figcaption>}
           </figure>
         ))}
       </div>

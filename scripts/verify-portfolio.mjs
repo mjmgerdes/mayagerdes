@@ -334,6 +334,9 @@ async function checkStack(page) {
 }
 
 async function checkAbout(page, width) {
+  const bio = await page.locator(".about-copy").innerText();
+  assert.doesNotMatch(bio, /\bmoon\b/i);
+  assert.match(bio, /scope of human consciousness/);
   const snapshots = page.locator(".snapshot");
   const sources = ["laptops", "spacesuit", "lab-bench"];
   assert.deepEqual(
@@ -373,6 +376,16 @@ async function checkAbout(page, width) {
   await button(page, "Close").click();
 }
 
+async function checkMason(container, photo = false) {
+  const drawing = container.locator(".align-mason");
+  const shown = drawing.locator("img:visible");
+  const expected = photo ? "mason-reference.JPG" : "mason-drawing.webp";
+  await drawing.locator(`img[src$="${expected}"]`).waitFor({ state: "visible" });
+  assert.equal(await shown.count(), 1, "Only the selected face should be visible");
+  assert.equal(await drawing.getAttribute("aria-pressed"), String(photo));
+  await shown.evaluate((img) => img.decode());
+}
+
 async function checkArchive(page, width) {
   const frames = page.locator(".personal-feed figure");
   const all = await frames.evaluateAll((figures) =>
@@ -406,6 +419,7 @@ async function checkArchive(page, width) {
       }),
     ),
   );
+  await checkMason(page.locator(".personal-feed"));
   const filters = page.locator(".archive-filters button");
   const seen = [];
   for (const filter of (await filters.all()).slice(1)) {
@@ -449,6 +463,7 @@ async function checkPersonal(page, width) {
         : percent === 0 && strip.scrollLeft === 0;
     }, position);
   assert.equal(await row.locator("figure").count(), 8);
+  assert.equal(await row.locator("figcaption").count(), 0);
   await capture(page, "personal-" + width);
   assert.ok(
     await row.evaluate((el) => el.scrollHeight === el.clientHeight),
@@ -477,21 +492,25 @@ async function checkPersonal(page, width) {
   await page.waitForFunction(() => document.querySelector(".personal-strip").scrollLeft > 10);
   const drawing = row.locator(".personal-image-flip");
   await drawing.scrollIntoViewIfNeeded();
+  await checkMason(row);
   await drawing.focus();
   await page.keyboard.press("Enter");
-  assert.equal(await drawing.getAttribute("aria-pressed"), "true");
+  await checkMason(row, true);
   await page.waitForTimeout(720);
   const bounds = await drawing.boundingBox();
   assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= width, "Focused drawing must be visible");
   await capture(page, "drawing-" + width);
   await drawing.click();
-  assert.equal(await drawing.getAttribute("aria-pressed"), "false");
+  await checkMason(row);
   await row.locator(".photo-button").first().click();
   await page.locator(".viewed-photo img").evaluate((el) => el.decode());
   await button(page, "Next photo").click();
   await page.waitForFunction(() =>
     document.querySelector(".viewed-photo img")?.src.includes("softball"),
   );
+  await button(page, "Next photo").click();
+  await checkMason(page.locator(".photo-viewer"));
+  assert.equal(await page.locator(".photo-viewer h3, .photo-viewer p").count(), 0);
   await button(page, "Close").click();
   for (const title of ["Clair de Lune", "Guitar with Dad"]) {
     await button(page, "Play " + title).click();

@@ -1013,17 +1013,14 @@
 .about-copy p button[data-lit="true"] {
   text-decoration-color: currentColor;
 }
-.about-copy h3 {
-  font: 400 40px/1.15 var(--display);
-  margin-bottom: 25px;
-  text-wrap: balance;
-}
 .about-copy p {
   font-size: 17px;
   line-height: 1.65;
   color: var(--body);
-  margin-top: 12px;
   text-wrap: pretty;
+}
+.about-copy p + p {
+  margin-top: 18px;
 }
 .about-facts {
   margin-top: 32px;
@@ -1134,9 +1131,6 @@
   .personal-strip .print-frame {
     transform: translateY(var(--arc, 0px)) rotate(var(--turn, 0deg));
   }
-  .personal-strip figcaption {
-    translate: 0 var(--arc, 0px);
-  }
 }
 @keyframes photo-depth {
   from {
@@ -1190,12 +1184,6 @@
 }
 .photo-button:hover img {
   transform: scale(1.045);
-}
-.personal-photo figcaption {
-  margin-top: 23px;
-  font-size: 15px;
-  color: var(--body);
-  text-align: center;
 }
 .play {
   position: absolute;
@@ -1313,16 +1301,16 @@ dialog:has(.photo-viewer) :is(.close-button, .pager button):is(:hover, :focus-vi
   color: var(--night);
 }
 .photo-viewer {
-  --max-image: min(74dvh, 92dvh - 135px);
+  --max-image: 82dvh;
   --image-width: min(calc(100% - 140px), var(--ratio) * var(--max-image));
   display: grid;
   align-content: center;
   height: 92dvh;
-  min-height: 330px;
 }
 .photo-viewer .pager {
   position: absolute;
-  top: calc(50% - 60px);
+  top: 50%;
+  transform: translateY(-50%);
   width: 100%;
   justify-content: space-between;
   pointer-events: none;
@@ -1348,52 +1336,25 @@ dialog:has(.photo-viewer) :is(.close-button, .pager button):is(:hover, :focus-vi
   height: 100%;
   object-fit: contain;
 }
-.photo-description {
-  width: max(var(--image-width), min(460px, 100% - 140px));
-  margin-inline: auto;
-  min-height: 102px;
-  padding-top: 16px;
-}
 .photo-count {
-  float: right;
-  margin: 3px 0 0 12px;
+  position: absolute;
+  top: 0;
+  left: 0;
+  line-height: 42px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   color: #cad9e0;
   font-size: 14px;
 }
-.photo-description h3 {
-  font-size: 18px;
-  font-weight: 550;
-}
-.photo-description p {
-  margin-top: 4px;
-  color: #d8e2e7;
-  font-size: 15px;
-  text-wrap: pretty;
-}
 
 .personal-image-flip {
+  position: relative;
   display: block;
   padding: 0;
   overflow: hidden;
   border: 0;
-  background: #11151d;
   cursor: pointer;
   perspective: 1500px;
-}
-
-.personal-image-flip-inner {
-  position: relative;
-  display: block;
-  width: 100%;
-  height: 100%;
-  transform-style: preserve-3d;
-  transition: transform 680ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.personal-image-flip.is-flipped .personal-image-flip-inner {
-  transform: rotateY(180deg);
 }
 
 .personal-image-flip-face {
@@ -1402,16 +1363,26 @@ dialog:has(.photo-viewer) :is(.close-button, .pager button):is(:hover, :focus-vi
   display: block;
   overflow: hidden;
   background: #11151d;
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
+}
+.personal-image-flip-face[aria-hidden="true"] {
+  visibility: hidden;
+  transform: rotateY(90deg);
+}
+.personal-image-flip-back[aria-hidden="true"] {
+  transform: rotateY(-90deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* Swap the visible face only when the print is edge-on. */
+  .personal-image-flip-face[aria-hidden="true"] {
+    transition: transform 225ms ease-in, visibility 0s 225ms;
+  }
+  .personal-image-flip-face[aria-hidden="false"] {
+    transition: transform 330ms ease-out 225ms, visibility 0s 225ms;
+  }
 }
 
 .personal-image-flip.align-mason .personal-image-flip-front {
   background: #7b5f3e;
-}
-
-.personal-image-flip-back {
-  transform: rotateY(180deg);
 }
 
 .personal-image-flip-face img {
@@ -1428,20 +1399,19 @@ dialog:has(.photo-viewer) :is(.close-button, .pager button):is(:hover, :focus-vi
 
 .personal-flip-hint {
   position: absolute;
-  right: 14px;
-  bottom: 14px;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 7px 9px;
+  right: 12px;
+  bottom: 12px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
   color: #fff;
   background: rgba(16, 18, 23, 0.55);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
   border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 4px;
-  font-size: 13px;
-  font-weight: 500;
+  border-radius: 50%;
+  pointer-events: none;
   transition:
     background-color 220ms var(--ease),
     transform 220ms var(--ease);
@@ -1561,9 +1531,6 @@ dialog:has(.photo-viewer) :is(.close-button, .pager button):is(:hover, :focus-vi
   .experience-item time {
     grid-column: 3;
     grid-row: 1;
-  }
-  .about-copy h3 {
-    font-size: 34px;
   }
   .about-facts div {
     grid-template-columns: 100px 1fr;
@@ -1748,26 +1715,24 @@ dialog:has(.photo-viewer) :is(.close-button, .pager button):is(:hover, :focus-vi
     margin-bottom: 12px;
     font-size: 13px;
   }
+}
+@media (max-width: 520px), (max-width: 760px) and (max-aspect-ratio: 1/1) {
   .photo-viewer {
-    --max-image: max(150px, 92dvh - 258px);
+    --max-image: calc(92dvh - 112px);
     --image-width: min(100%, var(--ratio) * var(--max-image));
-    min-height: 390px;
-    padding-block: 52px;
   }
   .photo-viewer .pager {
     top: auto;
     bottom: 0;
+    transform: none;
     justify-content: center;
-    gap: 22px;
+    gap: 108px;
   }
-  .photo-description {
-    width: max(var(--image-width), min(340px, 100%));
-    min-height: 110px;
-    padding: 14px 4px 0;
-  }
-  .photo-description h3,
-  .photo-description p {
-    font-size: 15px;
+  .photo-count {
+    top: auto;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
   }
 }
 @media (max-width: 620px) {
@@ -1834,9 +1799,6 @@ dialog:has(.photo-viewer) :is(.close-button, .pager button):is(:hover, :focus-vi
   .archive-filters button {
     justify-self: start;
   }
-  .personal-strip figcaption {
-    font-size: 14px;
-  }
 }
 @media (max-width: 500px) {
   .intro h1 {
@@ -1893,9 +1855,6 @@ dialog:has(.photo-viewer) :is(.close-button, .pager button):is(:hover, :focus-vi
     font-size: 13px;
     flex: auto;
     padding-inline: 6px;
-  }
-  .about-copy h3 {
-    font-size: 31px;
   }
   .about-facts div {
     grid-template-columns: 88px 1fr;
@@ -1996,31 +1955,5 @@ dialog:has(.photo-viewer) :is(.close-button, .pager button):is(:hover, :focus-vi
   }
   .intro-actions {
     margin-top: 12px;
-  }
-}
-
-@media (orientation: landscape) and (max-height: 520px) {
-  .photo-viewer {
-    --max-image: min(86dvh, 340px);
-    --image-width: min(100%, var(--ratio) * var(--max-image));
-    grid-template-columns: minmax(0, 1fr) 34%;
-    align-items: center;
-    gap: 20px;
-    min-height: 285px;
-    padding-block: 0;
-  }
-  .photo-viewer .pager {
-    width: 34%;
-    inset: auto 0 0 auto;
-    justify-content: start;
-  }
-  .photo-description {
-    width: 100%;
-    padding: 42px 0 50px;
-  }
-  .photo-count {
-    float: none;
-    display: block;
-    margin: 0 0 6px;
   }
 }
