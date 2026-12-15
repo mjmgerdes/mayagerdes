@@ -335,7 +335,13 @@ async function checkStack(page) {
 
 async function checkAbout(page, width) {
   const bio = await page.locator(".about-copy").innerText();
-  assert.doesNotMatch(bio, /\bmoon\b/i);
+  assert.match(
+    await page.locator(".about-copy h3").innerText(),
+    /I study neuroscience, business, and entrepreneurship at the University of Michigan/,
+  );
+  for (const topic of ["CRISPR lab", "Michigan Blockchain", "MCombinator", "Praxigen", "EEG"]) {
+    assert.ok(bio.includes(topic), "Missing from About: " + topic);
+  }
   assert.match(bio, /scope of human consciousness/);
   const snapshots = page.locator(".snapshot");
   const sources = ["laptops", "spacesuit", "lab-bench"];
@@ -535,9 +541,13 @@ try {
     const page = await open(width, height);
     assert.deepEqual(await page.locator(".project h3").allTextContents(), names);
     assert.match(await page.locator(".intro-line").innerText(), /University of Michigan/);
-    assert.match(
-      await page.locator(".about-facts").innerText(),
-      /Genetics \+ consciousness \+ tech/,
+    const facts = (await page.locator(".about-facts").innerText()).replace(/\s+/g, " ");
+    assert.match(facts, /Minors: Ross Business and Entrepreneurship/);
+    assert.ok(
+      facts.includes(
+        "Consciousness + genetics + philosophy + frontier tech + entrepreneurship + " +
+          "pickleball + AI + investing + space exploration + music",
+      ),
     );
     await checkBounds(page);
     await page

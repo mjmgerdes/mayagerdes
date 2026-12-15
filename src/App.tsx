@@ -128,11 +128,19 @@ function About() {
         <dl className="about-facts">
           <div>
             <dt>Study</dt>
-            <dd>Biopsychology, Cognition, and Neuroscience, University of Michigan ’28</dd>
+            <dd>
+              Biopsychology, Cognition, and Neuroscience, University of Michigan&nbsp;’28
+              <br />
+              Minors: Ross Business and Entrepreneurship
+            </dd>
           </div>
           <div>
             <dt>Interests</dt>
-            <dd>Genetics + consciousness + tech</dd>
+            <dd className="interests">
+              Consciousness&nbsp;+ genetics&nbsp;+ philosophy&nbsp;+ frontier&nbsp;tech&nbsp;+
+              entrepreneurship&nbsp;+ pickleball&nbsp;+ AI&nbsp;+ investing&nbsp;+
+              space&nbsp;exploration&nbsp;+ music
+            </dd>
           </div>
           <div>
             <dt>Recognition</dt>

@@ -1013,6 +1013,11 @@
 .about-copy p button[data-lit="true"] {
   text-decoration-color: currentColor;
 }
+.about-copy h3 {
+  font: 400 40px/1.15 var(--display);
+  margin-bottom: 25px;
+  text-wrap: balance;
+}
 .about-copy p {
   font-size: 17px;
   line-height: 1.65;
@@ -1035,6 +1040,9 @@
 }
 .about-facts dt {
   color: var(--muted);
+}
+.about-facts .interests {
+  text-wrap: balance;
 }
 
 /* Personal collection */
@@ -1532,6 +1540,9 @@ dialog:has(.photo-viewer) :is(.close-button, .pager button):is(:hover, :focus-vi
     grid-column: 3;
     grid-row: 1;
   }
+  .about-copy h3 {
+    font-size: 34px;
+  }
   .about-facts div {
     grid-template-columns: 100px 1fr;
   }
@@ -1856,6 +1867,9 @@ dialog:has(.photo-viewer) :is(.close-button, .pager button):is(:hover, :focus-vi
     flex: auto;
     padding-inline: 6px;
   }
+  .about-copy h3 {
+    font-size: 31px;
+  }
   .about-facts div {
     grid-template-columns: 88px 1fr;
   }
@@ -1885,6 +1899,10 @@ dialog:has(.photo-viewer) :is(.close-button, .pager button):is(:hover, :focus-vi
   }
 }
 @media (max-width: 370px) {
+  .about-facts div {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
   .intro h1 {
     font-size: 62px;
   }

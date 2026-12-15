@@ -226,10 +226,18 @@ export function AboutStory({ children }: { children: ReactNode }) {
         ))}
       </div>
       <Reveal className="about-copy">
+        <h3>
+          I study neuroscience, business, and entrepreneurship at the <em>University of Michigan.</em>
+        </h3>
         <p>
-          I study neuroscience and business at Michigan. I’ve worked in a{" "}
-          {reference(2, "human genetics lab")} at Michigan Medicine. These days I’m building
-          Praxigen and spending some of my weekends at {reference(0, "hackathons")}.
+          At Michigan Medicine, I worked in a {reference(2, "CRISPR lab")} studying ways to detect
+          genetic changes linked to cancer. I’ve also built projects with Michigan Blockchain and
+          joined the campus startup community through MCombinator, a student accelerator.
+        </p>
+        <p>
+          Outside of class, I’m building Praxigen and learning to write better software as I go.
+          I use {reference(0, "hackathons")} to try out new ideas. Lately I’ve been reading about
+          EEG technology and what it can tell us about consciousness.
         </p>
         <p>
           I’m fascinated by how neuroscience and {reference(1, "space exploration")} can expand
