@@ -333,6 +333,107 @@ async function checkStack(page) {
   assert.match(await src(), /softball-helmet/, "A drag must advance exactly one photo");
 }
 
+async function checkAbout(page, width) {
+  const snapshots = page.locator(".snapshot");
+  const sources = ["laptops", "spacesuit", "lab-bench"];
+  assert.deepEqual(
+    await snapshots
+      .locator("img")
+      .evaluateAll((images) => images.map((el) => el.src.split("/").pop())),
+    sources.map((name) => name + ".webp"),
+  );
+  const offset = () =>
+    snapshots.evaluateAll(
+      ([wide, suit]) => suit.getBoundingClientRect().top - wide.getBoundingClientRect().top,
+    );
+  const before = await offset();
+  await page.evaluate(() => scrollBy({ top: 180, behavior: "instant" }));
+  await page.waitForTimeout(220);
+  const reduced = await page.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const travel = before - (await offset());
+  assert.ok(
+    reduced ? Math.abs(travel) < 1 : travel > 2,
+    "About parallax should respect reduced motion",
+  );
+  await page.evaluate(() => scrollBy({ top: -180, behavior: "instant" }));
+  await page.waitForTimeout(300);
+  await checkBounds(page);
+  await capture(page, "about-" + width);
+  const link = button(page, "space exploration");
+  await link.focus();
+  await page.locator(".snapshot[data-lit=true] img[src*='spacesuit']").waitFor();
+  await page.keyboard.press("Enter");
+  await page.locator('.viewed-photo img[src*="spacesuit"]').evaluate((img) => img.decode());
+  await page.keyboard.press("ArrowRight");
+  await page.locator('.viewed-photo img[src*="lab-bench"]').evaluate((img) => img.decode());
+  await page.keyboard.press("Escape");
+  assert.ok(await link.evaluate((el) => el === document.activeElement));
+  await snapshots.first().click();
+  await page.locator('.viewed-photo img[src*="laptops"]').evaluate((img) => img.decode());
+  await button(page, "Close").click();
+}
+
+async function checkArchive(page, width) {
+  const frames = page.locator(".personal-feed figure");
+  const all = await frames.evaluateAll((figures) =>
+    figures.map((el) => el.querySelector("img").src),
+  );
+  assert.equal(all.length, 48);
+  assert.equal(new Set(all).size, all.length);
+  for (const src of [
+    "builder-event-stage",
+    "cardboard",
+    "spacesuit",
+    "laptops",
+    "manhattan",
+    "worktable",
+    "meeting-room",
+    "campus",
+    "michigan-stadium",
+    "eye-study",
+    "lab-bench",
+  ]) {
+    assert.ok(
+      all.some((url) => url.endsWith("/" + src + ".webp")),
+      "Missing archive shot: " + src,
+    );
+  }
+  await frames.locator("img").evaluateAll((images) =>
+    Promise.all(
+      images.map((img) => {
+        img.loading = "eager";
+        return img.decode();
+      }),
+    ),
+  );
+  const filters = page.locator(".archive-filters button");
+  const seen = [];
+  for (const filter of (await filters.all()).slice(1)) {
+    await filter.click();
+    assert.equal(await filter.getAttribute("aria-pressed"), "true");
+    const sources = await frames.evaluateAll((figures) =>
+      figures.map((el) => el.querySelector("img").src),
+    );
+    assert.ok(sources.length > 1);
+    seen.push(...sources);
+    await checkBounds(page);
+    if ((await filter.innerText()) === "Work") {
+      await frames.first().locator("button").click();
+      await page.keyboard.press("ArrowLeft");
+      assert.equal(
+        await page.locator(".viewed-photo img").evaluate((el) => el.src),
+        sources.at(-1),
+      );
+      await page.waitForTimeout(350);
+      await capture(page, "viewer-" + width);
+      await button(page, "Close").click();
+    }
+  }
+  assert.deepEqual(seen.sort(), all.sort(), "Filters should cover the whole archive");
+  await filters.first().click();
+  assert.equal(await frames.count(), all.length);
+}
+
 async function checkPersonal(page, width) {
   const row = page.locator(".personal-strip");
   const next = button(page, "Next collection item");
@@ -340,7 +441,7 @@ async function checkPersonal(page, width) {
   const settled = (position) =>
     page.waitForFunction((position) => {
       const strip = document.querySelector(".personal-strip");
-      const percent = Number(document.querySelector(".contact-sheet input").value);
+      const percent = Number(document.querySelector(".reel-position input").value);
       if (strip.classList.contains("scrubbing")) return false;
       if (position === "middle") return percent > 0 && percent < 100;
       return position === "end"
@@ -348,6 +449,7 @@ async function checkPersonal(page, width) {
         : percent === 0 && strip.scrollLeft === 0;
     }, position);
   assert.equal(await row.locator("figure").count(), 8);
+  await capture(page, "personal-" + width);
   assert.ok(
     await row.evaluate((el) => el.scrollHeight === el.clientHeight),
     "Gallery must fit vertically",
@@ -391,7 +493,7 @@ async function checkPersonal(page, width) {
     document.querySelector(".viewed-photo img")?.src.includes("softball"),
   );
   await button(page, "Close").click();
-  for (const title of ["Clair de Lune at fifteen.", "Music by the lake."]) {
+  for (const title of ["Clair de Lune", "Guitar with Dad"]) {
     await button(page, "Play " + title).click();
     await page.waitForFunction(() => document.querySelector("dialog video")?.currentTime > 0);
     await page.keyboard.press("Escape");
@@ -465,9 +567,7 @@ try {
           .evaluateAll((images) => Promise.all(images.map((el) => el.decode())));
       }
       await visitSection(page, "about");
-      await page.locator(".snapshot").last().click();
-      await page.locator('.viewed-photo img[src*="eye-study"]').waitFor();
-      await button(page, "Close").click();
+      await checkAbout(page, width);
       await visitSection(page, "personal");
       await checkPersonal(page, width);
     }
@@ -503,6 +603,8 @@ try {
   await reduced.keyboard.press("Enter");
   await checkScreens(reduced, 8);
   await reduced.keyboard.press("Escape");
+  await visitSection(reduced, "about");
+  await checkAbout(reduced, 1280);
   await visitSection(reduced, "personal");
   await checkPersonal(reduced, 1280);
   await reduced.close();
@@ -518,7 +620,7 @@ try {
         assert.equal(await button(page, "Open navigation").getAttribute("aria-expanded"), "false");
       }
       if (path === "/me") {
-        assert.equal(await page.locator(".personal-feed figure").count(), 41);
+        await checkArchive(page, width);
         await page.locator(".personal-feed .photo-button").first().click();
         await page.keyboard.press("ArrowRight");
         await page.locator(".viewed-photo img").evaluate((el) => el.decode());

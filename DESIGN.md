@@ -23,10 +23,10 @@ Borrow the principles, not their assets, palettes, copy, or branding.
 - Lead with the founder bio and current work. Keep the longer introduction in About.
 - Praxigen and Relage share the first row. In grid view on wide screens, hovering or focusing a project in the index below changes the shared preview. Touch screens show each project's own image. The preview opens a dialog and the arrow goes straight to the destination.
 - Center Praxigen and Relage on pale glass covers. Reveal a contact sheet on hover or keyboard focus. Open the selected screen in the viewer, with swiping on touch devices.
-- Keep vertical scrolling free. The personal strip uses native horizontal swipe, mouse drag, snap points, a miniature contact sheet, and step controls. The full archive lives at /me.
+- Keep vertical scrolling free. The personal strip uses native horizontal swipe, mouse drag, snap points, a position slider, and step controls. The full archive at /me groups the same source material by subject. Keep one entry per shot and preserve each photo's aspect ratio.
 - Use quick spring feedback on the photo stack and tab highlights. Respect reduced motion and keep all interactions available by keyboard.
 - Music lives in the gallery as the original videos. There is no separate player.
-- Layer blue linework behind and in front of the prints. Preview a matching print on hover or keyboard focus for the three bio links. About uses three photos from Maya's archive instead of repeating the opening headshot.
+- In About, layer three prints (laptops, spacesuit, lab bench) over fine orbital lines. Highlight the matching print on hover or keyboard focus in the bio. Either the print or its phrase opens the same three-photo viewer.
 - GSAP coordinates the opening type, scroll-triggered product reveals on touch screens, and the lake scene expanding from the grid. The cortex resolves from points into an engraving. Manual rotation takes priority over scrolling. Lenis remains the only scroll smoother.
 - Reserve parallax for image layers: the stacked prints, glass behind the project marks, horizon behind the cortex, and shorter frames in the personal strip. Keep navigation, body copy and product screenshots easy to follow. The generated lakescape is decorative, separate from Maya's own photography.
 

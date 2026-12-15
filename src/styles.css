@@ -212,8 +212,7 @@ a:hover .lucide-arrow-up-right {
 }
 .section-row,
 .footer-line,
-.slide-nav,
-.photo-description {
+.slide-nav {
   display: flex;
   align-items: center;
   justify-content: space-between;

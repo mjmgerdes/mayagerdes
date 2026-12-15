@@ -13,11 +13,11 @@ import {
   type ExperienceItem,
   type ResumeEntry,
 } from "./content";
-import { BackLink, EASE, Footer, Heading, Reveal, SiteNav } from "./Common";
+import { BackLink, EASE, Footer, Heading, SiteNav } from "./Common";
 import { Intro } from "./Intro";
 import { Neuroscience } from "./Cortex";
 import { Work } from "./Work";
-import { AboutPhotos, PersonalPage, PersonalSection } from "./Personal";
+import { AboutStory, PersonalPage, PersonalSection } from "./Personal";
 
 function LogoMark({ logo }: { logo: ExperienceItem["logo"] }) {
   return (
@@ -124,47 +124,28 @@ function About() {
           Resume <ArrowUpRight size={17} />
         </a>
       </div>
-      <div className="about-layout">
-        <AboutPhotos />
-        <Reveal className="about-copy">
-          <h3>
-            I love learning problems deeply and building solutions. Neuroscience, cognition, tech,
-            and entrepreneurship.
-          </h3>
-          <p>
-            At Michigan, I study Biopsychology, Cognition, and Neuroscience alongside
-            entrepreneurship and business. I move between research, product, and company-building.
-          </p>
-          <p>
-            I study neuroscience because I like problems that demand rigor and humility. Building
-            products gives me a way to turn that curiosity into something people can use.
-          </p>
-          <p>
-            Outside work, I play guitar and piano, DJ, play pickleball, and keep a running list of
-            questions about sleep, behavior, and the brain.
-          </p>
-          <dl className="about-facts">
-            <div>
-              <dt>Study</dt>
-              <dd>Neuroscience + business, University of Michigan ’28</dd>
-            </div>
-            <div>
-              <dt>Interests</dt>
-              <dd>Genetics + consciousness + tech</dd>
-            </div>
-            <div>
-              <dt>Recognition</dt>
-              <dd>
-                3.96 GPA, William J. Branstrom Award, James B. Angell Scholar, and Phi Kappa Phi.
-              </dd>
-            </div>
-            <div>
-              <dt>Focus</dt>
-              <dd>Clinical workflows, healthcare products, research, and go-to-market.</dd>
-            </div>
-          </dl>
-        </Reveal>
-      </div>
+      <AboutStory>
+        <dl className="about-facts">
+          <div>
+            <dt>Study</dt>
+            <dd>Biopsychology, Cognition, and Neuroscience, University of Michigan ’28</dd>
+          </div>
+          <div>
+            <dt>Interests</dt>
+            <dd>Genetics + consciousness + tech</dd>
+          </div>
+          <div>
+            <dt>Recognition</dt>
+            <dd>
+              3.96 GPA, William J. Branstrom Award, James B. Angell Scholar, and Phi Kappa Phi.
+            </dd>
+          </div>
+          <div>
+            <dt>Focus</dt>
+            <dd>Healthcare software, genetics research, and entrepreneurship</dd>
+          </div>
+        </dl>
+      </AboutStory>
     </section>
   );
 }

@@ -40,6 +40,8 @@ export function usePhotoStrip() {
     const input = slider.current!;
     const track = input.parentElement!;
     let max = 0;
+    let centers: number[] = [];
+    let halfWidth = 0;
     let drag: { x: number; left: number } | null = null;
     let moved = false;
 
@@ -48,6 +50,15 @@ export function usePhotoStrip() {
       setAtStart(row.scrollLeft <= 1);
       setAtEnd(row.scrollLeft >= max - 1);
       input.value = String(progress * 100);
+      // Bend the reel without transforming the scroll-snap targets.
+      if (!reduce) {
+        centers.forEach((center, i) => {
+          const d = gsap.utils.clamp(-1, 1, (center - row.scrollLeft) / halfWidth);
+          const frame = row.children[i] as HTMLElement;
+          frame.style.setProperty("--turn", (d * 4).toFixed(2) + "deg");
+          frame.style.setProperty("--arc", (d * d * 38).toFixed(1) + "px");
+        });
+      }
     };
     // Match the varying photo widths, without the page margins at either end.
     const measure = () => {
@@ -55,10 +66,10 @@ export function usePhotoStrip() {
       const length = photos[photos.length - 1].right - photos[0].left;
       max = row.scrollWidth - row.clientWidth;
       stops.current = photos.map(({ left }) => Math.min(max, left - photos[0].left));
-      track.style.setProperty("--window", (1 - max / length) * track.clientWidth + "px");
-      photos.forEach(({ width }, i) => {
-        (track.children[i] as HTMLElement).style.flexGrow = String(width);
-      });
+      halfWidth = row.clientWidth / 2;
+      const center = row.getBoundingClientRect().left + halfWidth;
+      centers = photos.map((rect) => rect.left + rect.width / 2 - center + row.scrollLeft);
+      track.style.setProperty("--window", (1 - max / length) * 100 + "%");
       sync();
     };
     const interrupt = () => {
